@@ -1,0 +1,16 @@
+{
+  "name": "Grasp UI",
+  "short_name": "Grasp UI",
+  "description": "Дизайн-система в стиле Apple",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f5f7",
+  "theme_color": "#f5f5f7",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,10 +1,32 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import './styles/index.css'
+import { AppProviders } from '@/providers/app-providers'
+import { ErrorBoundary } from '@/components/common/error-boundary'
+import {AppRouter} from "@/router/app-router.tsx";
 
-createRoot(document.getElementById('root')!).render(
+const rootEl = document.getElementById('root')
+if (!rootEl) throw new Error('Root element #root не найден')
+
+/*
+ * Платформа нужна CSS: нативные date/time на Apple смотрятся системно,
+ * а на Windows/Android — чужеродно, там мы рисуем свои иконки и прячем
+ * нативный индикатор. iPadOS 13+ представляется как MacIntel.
+ */
+const isApplePlatform = (() => {
+  const ua = navigator.userAgent
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
+  const platform = nav.userAgentData?.platform ?? navigator.platform ?? ''
+  return /Mac|iPhone|iPad|iPod/.test(platform) || /Mac OS X|iPhone|iPad|iPod/.test(ua)
+})()
+document.documentElement.dataset.platform = isApplePlatform ? 'apple' : 'other'
+
+createRoot(rootEl).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary message="Произошла критическая ошибка. Перезагрузите страницу.">
+      <AppProviders>
+          <AppRouter />
+      </AppProviders>
+    </ErrorBoundary>
   </StrictMode>,
 )
