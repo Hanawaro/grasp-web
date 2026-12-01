@@ -1,79 +1,56 @@
-import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/app-shell'
-import { ErrorBoundary } from '@/components/common/error-boundary'
-import { PageFallback } from '@/components/common/page-fallback'
-import { ROUTES, routeSegment } from './routes'
+import { RequireAuth } from '@/features/auth/require-auth'
+import { GuestOnly } from '@/features/auth/guest-only'
+import { LoginPage } from '@/features/auth/login-page'
+import { RegisterPage } from '@/features/auth/register-page'
+import { WidgetsPage } from '@/features/widgets/widgets-page'
+import { AppsPage } from '@/features/apps/apps-page'
+import { SettingsPage } from '@/features/settings/settings-page'
+import { HOME_ROUTE, ROUTES, routeSegment } from './routes'
 
 /*
- * Маршрутизация с lazy-загрузкой: каждый feature-роут грузится отдельным
- * чанком (code splitting). Кит-страница изолирована от главного бандла —
- * ленивый импорт по роуту /kit не тянется на /
+ * Маршрутизация: публичных страниц нет, кроме входа и регистрации.
+ * Остальные разделы закрыты RequireAuth и живут внутри AppShell.
+ *
+ * Страницы импортируются статически намеренно: все они маленькие, а
+ * ленивые чанки давали пустой кадр и скелетон при каждом переходе
+ * (в том числе между входом и регистрацией) — интерфейс «прыгал».
  */
-
-// Домашний экран (dashboard) — отдельный чанк
-const DashboardPage = lazy(() =>
-  import('@/features/dashboard/dashboard-page').then((m) => ({ default: m.DashboardPage })),
-)
-
-// Витрина дизайн-системы — самый тяжёлый роут, полностью изолирован
-const KitPage = lazy(() => import('@/features/kit/kit-page').then((m) => ({ default: m.KitPage })))
-
-// Настройки профиля — форма RHF + Zod
-const ProfilePage = lazy(() =>
-  import('@/features/settings/profile/profile-page').then((m) => ({ default: m.ProfilePage })),
-)
-
-// Демо custom hooks и server state
-const HooksPage = lazy(() =>
-  import('@/features/hooks-demo/hooks-page').then((m) => ({ default: m.HooksPage })),
-)
-
 export function AppRouter() {
   return (
     <Routes>
-      <Route element={<AppShell />}>
-        <Route
-          index
-          element={
-            <ErrorBoundary message="Не удалось загрузить главную страницу">
-              <Suspense fallback={<PageFallback />}>
-                <DashboardPage />
-              </Suspense>
-            </ErrorBoundary>
-          }
-        />
-        <Route
-          path={routeSegment(ROUTES.kit)}
-          element={
-            <ErrorBoundary message="Не удалось загрузить витрину дизайн-системы">
-              <Suspense fallback={<PageFallback rows={10} />}>
-                <KitPage />
-              </Suspense>
-            </ErrorBoundary>
-          }
-        />
-        <Route
-          path={routeSegment(ROUTES.profile)}
-          element={
-            <ErrorBoundary message="Не удалось загрузить настройки">
-              <Suspense fallback={<PageFallback rows={4} />}>
-                <ProfilePage />
-              </Suspense>
-            </ErrorBoundary>
-          }
-        />
-        <Route
-          path={routeSegment(ROUTES.hooks)}
-          element={
-            <ErrorBoundary message="Не удалось загрузить демо хуков">
-              <Suspense fallback={<PageFallback rows={4} />}>
-                <HooksPage />
-              </Suspense>
-            </ErrorBoundary>
-          }
-        />
-        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+      {/* Публичные экраны живут вне AppShell: без шапки и tabbar */}
+      <Route
+        path={routeSegment(ROUTES.login)}
+        element={
+          <GuestOnly>
+            <LoginPage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path={routeSegment(ROUTES.register)}
+        element={
+          <GuestOnly>
+            <RegisterPage />
+          </GuestOnly>
+        }
+      />
+
+      {/* Приложение доступно только авторизованному пользователю */}
+      <Route
+        element={
+          <RequireAuth>
+            <AppShell />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<Navigate to={HOME_ROUTE} replace />} />
+        <Route path={routeSegment(ROUTES.widgets)} element={<WidgetsPage />} />
+        <Route path={routeSegment(ROUTES.apps)} element={<AppsPage />} />
+        <Route path={routeSegment(ROUTES.settings)} element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to={HOME_ROUTE} replace />} />
       </Route>
     </Routes>
   )

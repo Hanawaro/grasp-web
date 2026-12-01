@@ -3,13 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f2f2f7" />
-    <meta
-      name="description"
-      content="Grasp UI — дизайн-система в стиле Apple на React + TypeScript"
-    />
-    <title>Grasp UI — дизайн-система</title>
+    <meta name="description" content="Grasp — рабочий интерфейс с авторизацией" />
+    <!--
+      Добавление на экран «Домой» должно открывать приложение без интерфейса
+      Safari: display: standalone из манифеста + legacy-флаги WebKit.
+      apple-mobile-web-app-status-bar-style намеренно отсутствует: Apple
+      объявила black-translucent устаревшим, а без этого ключа статус-бар
+      окрашивается в цвет самой страницы (и меняется вместе с темой).
+      theme-color тоже не задаём — иначе он перекрывает цвет страницы.
+    -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Grasp" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Grasp</title>
     <style>
       /*
        * Фон холста задаём инлайново: пока грузится Tailwind-бандл (в dev —
@@ -30,8 +40,6 @@
     <script>
       // Первичная установка темы до рендера, чтобы не мигало (FOUC).
       // Сохранённая пользователем тема имеет приоритет; по умолчанию — светлая.
-      // Тема приложения ручная, поэтому theme-color тоже ставим по ней, а не по
-      // prefers-color-scheme: иначе на iOS белая полоса Safari видна до рендера.
       ;(function () {
         var theme = 'light'
         try {
@@ -43,8 +51,6 @@
         var root = document.documentElement
         root.classList.add(theme)
         root.setAttribute('data-theme', theme)
-        var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#f2f2f7')
       })()
     </script>
   </head>

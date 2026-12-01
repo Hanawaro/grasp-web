@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 
 const fieldBase = [
   'w-full min-w-0 max-w-full rounded-lg border-0 bg-fill-tertiary px-3',
-  'text-[16px] sm:text-[15px] text-foreground',
+  'text-[16px] [@media(hover:hover)]:text-[15px] text-foreground',
   'placeholder:text-label-tertiary',
   'transition-colors duration-200 ease-out',
   'focus-visible:outline-none focus-visible:bg-fill-secondary',

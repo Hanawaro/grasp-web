@@ -20,22 +20,26 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        /* iOS 26: primary — сплошной tint, без тени; depth даёт сам цвет */
         primary:
           'bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary/80 focus-visible:bg-primary-hover',
+        /* tinted — как «серые» кнопки в iOS: полупрозрачная заливка */
         secondary:
-          'bg-fill text-foreground hover:bg-fill-secondary active:bg-fill-secondary focus-visible:bg-fill-secondary data-[state=open]:bg-fill-secondary',
+          'bg-fill-secondary text-foreground hover:bg-fill active:bg-fill focus-visible:bg-fill data-[state=open]:bg-fill',
         ghost:
           'bg-transparent text-primary hover:bg-fill-quaternary active:bg-fill focus-visible:bg-fill-quaternary data-[state=open]:bg-fill',
         danger: 'bg-danger text-danger-foreground hover:bg-danger/90 active:bg-danger/80 focus-visible:bg-danger/90',
         outline:
-          'border border-separator bg-transparent text-primary hover:bg-fill-quaternary active:bg-fill focus-visible:bg-fill-quaternary data-[state=open]:bg-fill',
+          'border border-separator/70 bg-transparent text-primary hover:bg-fill-quaternary active:bg-fill focus-visible:bg-fill-quaternary data-[state=open]:bg-fill',
         glass: 'glass text-foreground hover:bg-glass-strong active:bg-glass-strong',
       },
       size: {
-        sm: 'h-7 rounded-md px-2.5 text-footnote',
-        md: 'h-9 px-3 text-[15px]',
-        lg: 'h-11 px-4 text-[17px]',
-        icon: 'h-9 w-9',
+        /* Высоты 28/34/44/50 — размеры контролов iOS 26 */
+        sm: 'h-7 rounded-lg px-2.5 text-footnote',
+        md: 'h-[34px] rounded-lg px-3.5 text-[15px]',
+        lg: 'h-11 rounded-xl px-4 text-[17px]',
+        xl: 'h-[50px] rounded-2xl px-5 text-[17px]',
+        icon: 'h-[34px] w-[34px] rounded-lg',
       },
     },
     defaultVariants: {

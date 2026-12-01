@@ -84,11 +84,20 @@
   --g-glass: rgba(255, 255, 255, 0.72);
   --g-glass-strong: rgba(250, 250, 252, 0.86);
 
-  /* ---------- Тени (iOS: сдержанные) ---------- */
-  --g-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --g-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
-  --g-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.16);
-  --g-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.08);
+  /* ---------- Liquid Glass (iOS 26/27) ----------
+   * Если браузер поддерживает нативный материал (Safari 26+), glass
+   * использует его; иначе — blur + градиент + светлый hairline-край.
+   * Тени едва заметны: глубину в новой iOS дают материалы, а не тени.
+   */
+  --g-glass-tint: rgba(255, 255, 255, 0.5);
+  --g-glass-edge: rgba(255, 255, 255, 0.75);
+  --g-glass-fallback: rgba(255, 255, 255, 0.58);
+  --g-glass-blur: 28px;
+
+  --g-shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.03), 0 1px 4px rgba(0, 0, 0, 0.04);
+  --g-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.05), 0 10px 30px rgba(0, 0, 0, 0.06);
+  --g-shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --g-shadow-soft: 0 6px 20px rgba(0, 0, 0, 0.05);
 }
 
 .dark {
@@ -156,10 +165,15 @@
   --g-glass: rgba(28, 28, 30, 0.76);
   --g-glass-strong: rgba(30, 30, 32, 0.9);
 
-  --g-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --g-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
-  --g-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
-  --g-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --g-glass-tint: rgba(28, 28, 30, 0.55);
+  --g-glass-edge: rgba(120, 120, 128, 0.35);
+  --g-glass-fallback: rgba(24, 24, 26, 0.6);
+  --g-glass-blur: 28px;
+
+  --g-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --g-shadow-md: 0 4px 18px rgba(0, 0, 0, 0.45);
+  --g-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
+  --g-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
 @theme {
@@ -282,6 +296,8 @@
   --animate-accordion-up: accordion-up 0.18s var(--ease-apple);
   --animate-toast-in: toast-in 0.24s var(--ease-apple);
   --animate-toast-out: toast-out 0.18s ease-in;
+  /* Выбор вкладки: лёгкий «подскок» иконки, как в Telegram для iOS */
+  --animate-tab-pop: tab-pop 0.34s cubic-bezier(0.34, 1.4, 0.64, 1);
 
   @keyframes accordion-down {
     from {
@@ -306,7 +322,7 @@
   @keyframes toast-in {
     from {
       opacity: 0;
-      transform: translateY(12px) scale(0.96);
+      transform: translateY(-12px) scale(0.98);
     }
     to {
       opacity: 1;
@@ -316,11 +332,11 @@
   @keyframes toast-out {
     from {
       opacity: 1;
-      transform: translateX(0) scale(1);
+      transform: translateY(0) scale(1);
     }
     to {
       opacity: 0;
-      transform: translateX(100%) scale(0.96);
+      transform: translateY(-8px) scale(0.98);
     }
   }
 
@@ -330,6 +346,17 @@
     }
     to {
       opacity: 1;
+    }
+  }
+  @keyframes tab-pop {
+    0% {
+      transform: scale(0.84);
+    }
+    55% {
+      transform: scale(1.12);
+    }
+    100% {
+      transform: scale(1);
     }
   }
   @keyframes scale-in {

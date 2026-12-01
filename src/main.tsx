@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import { AppProviders } from '@/providers/app-providers'
 import { ErrorBoundary } from '@/components/common/error-boundary'
-import {AppRouter} from "@/router/app-router.tsx";
+import { AppRouter } from '@/router/app-router'
+import { OfflineSyncBridge } from '@/pwa/offline-sync-bridge'
+import { registerServiceWorker } from '@/pwa/register'
 
 const rootEl = document.getElementById('root')
 if (!rootEl) throw new Error('Root element #root не найден')
@@ -25,8 +27,12 @@ createRoot(rootEl).render(
   <StrictMode>
     <ErrorBoundary message="Произошла критическая ошибка. Перезагрузите страницу.">
       <AppProviders>
-          <AppRouter />
+        <OfflineSyncBridge />
+        <AppRouter />
       </AppProviders>
     </ErrorBoundary>
   </StrictMode>,
 )
+
+/* Офлайн-режим: воркер регистрируется только в собранной версии */
+registerServiceWorker(() => undefined)

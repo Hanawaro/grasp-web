@@ -38,26 +38,63 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
 }))
 
 /**
- * Хук-обёртка: применяет тему к DOM и подписывается на системные изменения,
- * только пока пользователь не выбрал тему вручную.
+ * Приложение открыто с домашнего экрана (standalone), а не в Safari.
+ * В этом режиме статус-бар iOS окрашивается в цвет самой страницы, и
+ * theme-color только мешает: он «прибивает» полосу к светлому значению.
  */
+function isStandalone(): boolean {
+  if (typeof window === 'undefined') return false
+  const legacy = (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+  return window.matchMedia('(display-mode: standalone)').matches || legacy
+}
+
+/** В обычном браузере красим панель Safari под тему; в standalone — нет. */
+function syncThemeColor(theme: Theme): void {
+  const existing = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (isStandalone()) {
+    existing?.remove()
+    return
+  }
+  const meta = existing ?? document.createElement('meta')
+  if (!existing) {
+    meta.name = 'theme-color'
+    document.head.appendChild(meta)
+  }
+  meta.content = theme === 'dark' ? '#000000' : '#f2f2f7'
+}
+
+function applyTheme(theme: Theme): void {
+  const root = document.documentElement
+  // Один кадр без transition: все поверхности меняют цвет одновременно
+  root.classList.add('theme-switching')
+  root.classList.toggle('dark', theme === 'dark')
+  root.setAttribute('data-theme', theme)
+  try {
+    window.localStorage.setItem(STORAGE_KEY, theme)
+  } catch {
+    /* ignore */
+  }
+  syncThemeColor(theme)
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => root.classList.remove('theme-switching'))
+  })
+}
+
+/**
+ * Синхронизация темы с DOM на всё приложение: один подписчик в корне
+ * (AppProviders), поэтому переключатель в настройках не зависит от того,
+ * какая страница сейчас открыта.
+ */
+export function useThemeSync(): void {
+  const theme = useThemeStore((s) => s.theme)
+  useEffect(() => {
+    applyTheme(theme)
+  }, [theme])
+}
+
+/** Управление темой для интерфейса настроек. */
 export function useTheme() {
   const theme = useThemeStore((s) => s.theme)
   const toggle = useThemeStore((s) => s.toggle)
-
-  useEffect(() => {
-    const root = document.documentElement
-    root.classList.toggle('dark', theme === 'dark')
-    root.setAttribute('data-theme', theme)
-    try {
-      window.localStorage.setItem(STORAGE_KEY, theme)
-    } catch {
-      /* ignore */
-    }
-    // meta theme-color
-    const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#f2f2f7')
-  }, [theme])
-
   return { theme, toggle, isDark: theme === 'dark' }
 }

@@ -1,58 +1,38 @@
 import * as React from 'react'
 import * as RadixToast from '@radix-ui/react-toast'
-import { AlertCircle, CheckCircle2, Info, X, AlertTriangle } from 'lucide-react'
-import { cva } from 'class-variance-authority'
+import { AlertCircle, CheckCircle2, Info, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useToastStore, type Toast, type ToastVariant } from '@/stores/toast'
 
 /*
- * Toast — система уведомлений. Состояние в zustand, рендеринг через Radix
- * Toast (viewport, ARIA live region), анимации — на CSS-кейфреймах по
- * data-state, чтобы появление/исчезание работали без JS-анимаций.
- * Стратегия вариантов (default/success/danger/warning/info) — через cva.
+ * Toast в духе iOS/ipadOS: компактный баннер-капсула сверху, полупрозрачный
+ * материал, цветная иконка без «веб-полоски» слева. Появляется с верхней
+ * кромки, уходит свайпом вверх или по таймеру — как системное уведомление.
+ * Состояние в zustand, ARIA-обвязка и свайп — на Radix Toast.
  */
 
-const toastVariants = cva(
-  [
-    'flex items-start gap-3 rounded-xl border border-card-border bg-card p-3.5 shadow-lg',
-    /* Radix держит элемент смонтированным, пока играет анимация закрытия */
-    'data-[state=open]:animate-toast-in data-[state=closed]:animate-toast-out',
-    'data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)]',
-    'data-[swipe=move]:transition-none data-[swipe=cancel]:translate-x-0',
-    'data-[swipe=cancel]:transition-transform',
-  ],
-  {
-    variants: {
-      variant: {
-        default: 'border-l-4 border-l-separator',
-        success: 'border-l-4 border-l-system-green',
-        danger: 'border-l-4 border-l-system-red',
-        warning: 'border-l-4 border-l-system-orange',
-        info: 'border-l-4 border-l-system-blue',
-      },
-    },
-    defaultVariants: { variant: 'default' },
-  },
-)
+type Tone = { badge: string; icon: string }
 
-const iconFor = (variant: ToastVariant) => {
-  const cls = 'mt-0.5 h-4.5 w-4.5 shrink-0'
-  switch (variant) {
-    case 'success':
-      return <CheckCircle2 className={cn(cls, 'text-system-green')} aria-hidden />
-    case 'danger':
-      return <AlertCircle className={cn(cls, 'text-system-red')} aria-hidden />
-    case 'warning':
-      return <AlertTriangle className={cn(cls, 'text-system-orange')} aria-hidden />
-    case 'info':
-      return <Info className={cn(cls, 'text-system-blue')} aria-hidden />
-    default:
-      return <Info className={cn(cls, 'text-label-secondary')} aria-hidden />
-  }
+const TONES: Record<ToastVariant, Tone> = {
+  default: { badge: 'bg-fill text-label-secondary', icon: 'text-label-secondary' },
+  success: { badge: 'bg-system-green/15', icon: 'text-system-green' },
+  danger: { badge: 'bg-system-red/15', icon: 'text-system-red' },
+  warning: { badge: 'bg-system-orange/15', icon: 'text-system-orange' },
+  info: { badge: 'bg-system-blue/15', icon: 'text-system-blue' },
 }
+
+const icons = {
+  success: CheckCircle2,
+  danger: AlertCircle,
+  warning: AlertTriangle,
+  info: Info,
+  default: Info,
+} as const
 
 function ToastCard({ toast }: { toast: Toast }) {
   const dismiss = useToastStore((s) => s.dismiss)
+  const tone = TONES[toast.variant]
+  const Icon = icons[toast.variant]
 
   React.useEffect(() => {
     if (toast.duration <= 0) return
@@ -63,28 +43,47 @@ function ToastCard({ toast }: { toast: Toast }) {
   return (
     <RadixToast.Root
       open={!toast.closing}
-      className={cn(toastVariants({ variant: toast.variant }))}
+      className={cn(
+        'glass-strong pointer-events-auto flex w-full items-start gap-2.5 rounded-[20px] px-3 py-2.5 text-left sm:max-w-sm',
+        'data-[state=open]:animate-toast-in data-[state=closed]:animate-toast-out',
+        'data-[swipe=move]:translate-y-[var(--radix-toast-swipe-move-y)]',
+        'data-[swipe=move]:transition-none data-[swipe=cancel]:translate-y-0 data-[swipe=cancel]:transition-transform',
+      )}
       onOpenChange={(open) => {
         if (!open) dismiss(toast.id)
       }}
     >
-      {iconFor(toast.variant)}
-      <div className="flex flex-1 flex-col gap-0.5">
-        <RadixToast.Title className="text-[15px] font-semibold text-foreground">
+      <span
+        className={cn(
+          'mt-px flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
+          tone.badge,
+        )}
+      >
+        <Icon className={cn('h-[15px] w-[15px]', tone.icon)} aria-hidden />
+      </span>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <RadixToast.Title className="text-[15px] font-semibold leading-snug text-foreground">
           {toast.title}
         </RadixToast.Title>
         {toast.description && (
-          <RadixToast.Description className="text-footnote text-label-secondary">
+          <RadixToast.Description className="line-clamp-2 text-[13px] leading-snug text-label-secondary">
             {toast.description}
           </RadixToast.Description>
         )}
+        {toast.action && (
+          <button
+            type="button"
+            onClick={() => {
+              toast.action?.onClick()
+              dismiss(toast.id)
+            }}
+            className="mt-1 w-fit cursor-pointer text-[13px] font-semibold text-primary active:opacity-60"
+          >
+            {toast.action.label}
+          </button>
+        )}
       </div>
-      <RadixToast.Close
-        className="-m-0.5 shrink-0 rounded-md p-1 text-label-tertiary transition-colors hover:text-foreground"
-        aria-label="Закрыть"
-      >
-        <X className="h-4 w-4" />
-      </RadixToast.Close>
     </RadixToast.Root>
   )
 }
@@ -99,10 +98,16 @@ export interface ToastProviderProps extends React.ComponentPropsWithoutRef<
 export function ToastProvider({ children, ...props }: ToastProviderProps) {
   const toasts = useToastStore((s) => s.toasts)
   return (
-    <RadixToast.Provider swipeDirection="right" duration={4000} {...props}>
+    <RadixToast.Provider swipeDirection="up" duration={4000} {...props}>
       {children}
-      <RadixToast.Viewport className="fixed bottom-0 right-0 z-[100] flex max-h-screen w-full flex-col-reverse gap-2 p-4 sm:max-w-sm">
-        {toasts.map((t) => (
+      <RadixToast.Viewport
+        label="Уведомления"
+        className={cn(
+          'fixed inset-x-0 top-0 z-[100] flex flex-col items-center gap-2 px-3',
+          'pt-[calc(env(safe-area-inset-top)+0.5rem)] sm:px-4',
+        )}
+      >
+        {[...toasts].reverse().map((t) => (
           <ToastCard key={t.id} toast={t} />
         ))}
       </RadixToast.Viewport>

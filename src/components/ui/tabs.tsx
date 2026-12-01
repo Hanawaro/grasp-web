@@ -59,7 +59,7 @@ const TabsList = React.forwardRef<
     <RadixTabs.List
       ref={listRef}
       className={cn(
-        'relative inline-flex items-center justify-center rounded-lg bg-fill-tertiary p-1 text-label-secondary',
+        'relative inline-flex items-center justify-center rounded-full bg-fill-quaternary p-1 text-label-secondary',
         'w-full sm:w-auto sm:inline-flex',
         className,
       )}
@@ -68,8 +68,8 @@ const TabsList = React.forwardRef<
       <span
         aria-hidden
         className={cn(
-          'pointer-events-none absolute inset-y-1 left-0 rounded-md bg-card shadow-sm',
-          'transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+          'pointer-events-none absolute inset-y-1 left-0 rounded-full bg-fill',
+          'transition-[transform,width,opacity] duration-300 ease-[var(--ease-apple)]',
           indicator.ready ? 'opacity-100' : 'opacity-0',
         )}
         style={{ transform: `translateX(${indicator.x}px)`, width: indicator.width }}
@@ -87,7 +87,7 @@ const TabsTrigger = React.forwardRef<
   <RadixTabs.Trigger
     ref={ref}
     className={cn(
-      'relative z-10 inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-[13px] font-medium',
+      'relative z-10 inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium',
       'transition-colors duration-200 ease-out',
       'focus-visible:outline-none',
       'disabled:pointer-events-none disabled:opacity-40',

@@ -2,17 +2,25 @@ import { create } from 'zustand'
 
 export type ToastVariant = 'default' | 'success' | 'danger' | 'warning' | 'info'
 
+export interface ToastAction {
+  label: string
+  onClick: () => void
+}
+
 export interface ToastInput {
   title: string
   description?: string
   variant?: ToastVariant
   duration?: number
+  /** Кнопка действия, например «Обновить» для новой версии приложения */
+  action?: ToastAction
 }
 
 export interface Toast extends Required<Pick<ToastInput, 'title' | 'duration'>> {
   id: string
   description?: string
   variant: ToastVariant
+  action?: ToastAction
   /** Тост уже закрывается: элемент остаётся смонтированным, пока играет анимация */
   closing?: boolean
 }
@@ -38,9 +46,9 @@ const EXIT_MS = 180
  */
 export const useToastStore = create<ToastState>((set, get) => ({
   toasts: [],
-  push: ({ title, description, variant = 'default', duration = 4000 }) => {
+  push: ({ title, description, variant = 'default', duration = 4000, action }) => {
     const id = `toast-${Date.now()}-${counter++}`
-    set((s) => ({ toasts: [...s.toasts, { id, title, description, variant, duration }] }))
+    set((s) => ({ toasts: [...s.toasts, { id, title, description, variant, duration, action }] }))
     return id
   },
   dismiss: (id) => {

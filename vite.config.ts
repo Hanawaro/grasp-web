@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -11,7 +12,29 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 // Настройки подтягиваются из переменных окружения (см. src/config/env.ts),
 // но дефолтные значения заданы прямо здесь, чтобы проект работал сразу.
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    /*
+     * PWA: офлайн-оболочка и кэш API. Роутинг запросов и очередь
+     * мутаций описаны в src/pwa/sw.ts — плагин только собирает воркер.
+     * registerType manual: регистрацией и предложением перезагрузки
+     * управляет src/pwa/register.ts.
+     */
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src/pwa',
+      filename: 'sw.ts',
+      injectRegister: false,
+      registerType: 'prompt',
+      manifest: false,
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
+        globIgnores: ['**/*.map', 'registerSW.js'],
+      },
+      devOptions: { enabled: false },
+    }),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
@@ -23,6 +46,15 @@ export default defineConfig({
     strictPort: false,
     // Разрешаем сборку/просмотр с телефона по LAN
     cors: true,
+    // Backend Grasp.Api по умолчанию поднимается на :5169 (профиль http).
+    // Прокси держит API на том же origin, что и SPA: CORS не нужен,
+    // а allowedOrigins в backend остаётся пустым (запрет чужих origin).
+    proxy: {
+      '/api': {
+        target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:5169',
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     host: true,

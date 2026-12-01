@@ -35,9 +35,6 @@
   body {
     @apply bg-background text-foreground font-sans text-body;
     font-feature-settings: 'cv11', 'ss01';
-    transition:
-      background-color 0.3s ease,
-      color 0.3s ease;
   }
 
   /* iOS-типографика: заголовки плотнее и с отрицательным трекингом */
@@ -208,6 +205,20 @@
     outline: none;
   }
 
+  /*
+   * Переключение темы должно быть одномоментным: гасим все transition на
+   * время смены темы, иначе шапка, контент и карточки «догоняют» друг
+   * друга с разными задержками. Разрешаем только геометрию — иначе
+   * бегунки переключателей теряли анимацию, когда тема менялась тем же
+   * тапом.
+   */
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition-property: transform, translate, scale, rotate, width, height, opacity !important;
+    transition-delay: 0s !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -222,21 +233,56 @@
 
 @layer components {
   /*
-   * «Стеклянная» поверхность в духе iOS materials: полупрозрачный
-   * слой с сильным blur, тонкой hairline-обводкой и без тяжёлой тени.
+   * Liquid Glass (iOS 26/27): полупрозрачный слой с сильной заливкой,
+   * blur-ом и светлым внутренним краем сверху — выглядит как материал
+   * системы, а не как «карточка с border».
    */
   .glass {
-    @apply border border-card-border bg-glass backdrop-blur-2xl;
-    box-shadow: var(--g-shadow-sm);
+    background-color: var(--g-glass-fallback);
+    border: 1px solid var(--g-card-border);
+    -webkit-backdrop-filter: blur(var(--g-glass-blur)) saturate(180%);
+    backdrop-filter: blur(var(--g-glass-blur)) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 var(--g-glass-edge),
+      var(--g-shadow-sm);
   }
 
   .glass-strong {
-    @apply border border-card-border bg-glass-strong backdrop-blur-3xl;
-    box-shadow: var(--g-shadow-md);
+    background-color: var(--g-glass-strong);
+    border: 1px solid var(--g-card-border);
+    -webkit-backdrop-filter: blur(calc(var(--g-glass-blur) * 1.2)) saturate(190%);
+    backdrop-filter: blur(calc(var(--g-glass-blur) * 1.2)) saturate(190%);
+    box-shadow:
+      inset 0 1px 0 var(--g-glass-edge),
+      var(--g-shadow-md);
   }
 
-  /* Карточка на grouped-фоне: сплошная поверхность, hairline, без тени */
+  /* Нативный материал, где браузер умеет (Safari 26+/iOS 26) */
+  @supports (background: -apple-visual-effect) or (background: -webkit-backdrop-filter) {
+    .glass {
+      background-image: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--g-glass-tint) 70%, transparent),
+        color-mix(in srgb, var(--g-glass-tint) 35%, transparent)
+      );
+    }
+  }
+
+  /*
+   * Карточка в группированном списке iOS: сплошная поверхность без тени,
+   * разделители даёт сам список, поэтому border не нужен.
+   */
   .panel {
-    @apply bg-card border border-card-border rounded-2xl;
+    @apply bg-card rounded-[18px];
+  }
+
+  /* Контентное поле в стиле iOS: белая карточка на группированном фоне */
+  .list-surface {
+    @apply overflow-hidden rounded-[18px] bg-card;
+  }
+
+  /* Hairline-разделитель внутри карточки, как в настройках iOS */
+  .list-row {
+    @apply border-b border-separator/60 last:border-b-0;
   }
 }

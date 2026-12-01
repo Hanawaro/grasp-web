@@ -1,0 +1,117 @@
+import { useAuthStore } from '@/stores/auth'
+import { setSessionRefresher, ApiError } from '@/lib/http'
+import { authApi } from './api'
+import type { AuthSessionResponse } from './types'
+
+/*
+ * Жизненный цикл сессии: вход, восстановление после перезагрузки,
+ * обновление access-токена и выход. Здесь сосредоточена вся логика
+ * «когда менять токены», страницы только вызывают signIn/signOut.
+ *
+ * Офлайн — не повод выходить: сессию чистим только когда сервер её
+ * отверг (401/403). Сетевые ошибки, таймауты и 5xx оставляют
+ * пользователя внутри приложения с кэшированными данными.
+ */
+
+function toTokens(session: AuthSessionResponse) {
+  return {
+    accessToken: session.accessToken,
+    accessTokenExpiresAt: session.accessTokenExpiresAt,
+    refreshToken: session.refreshToken,
+    refreshTokenExpiresAt: session.refreshTokenExpiresAt,
+  }
+}
+
+/** Сервер явно отверг сессию — только тогда её можно выкидывать */
+function isRejection(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403)
+}
+
+/** Один refresh на все параллельные 401: остальные ждут тот же промис. */
+let refreshInFlight: Promise<boolean> | null = null
+
+export function refreshSession(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight
+
+  const refreshToken = useAuthStore.getState().tokens?.refreshToken
+  if (!refreshToken) return Promise.resolve(false)
+
+  refreshInFlight = authApi
+    .refresh(refreshToken)
+    .then((session) => {
+      useAuthStore.getState().setSession(toTokens(session))
+      return true
+    })
+    .catch((error: unknown) => {
+      /* Токен отозван/истёк — сессию не восстановить. Без сети или при
+       * сбое сервера сессию сохраняем. */
+      if (isRejection(error)) useAuthStore.getState().clear()
+      return false
+    })
+    .finally(() => {
+      refreshInFlight = null
+    })
+
+  return refreshInFlight
+}
+
+// HTTP-слой обновляет сессию сам, когда получает 401
+setSessionRefresher(refreshSession)
+
+/** Подтягивает профиль по актуальному access-токену. */
+async function loadProfile(): Promise<void> {
+  const profile = await authApi.me()
+  useAuthStore.getState().setUser(profile)
+}
+
+/** Восстановление сессии после перезагрузки страницы. */
+let restoreInFlight: Promise<void> | null = null
+
+export function restoreSession(): Promise<void> {
+  restoreInFlight ??= (async () => {
+    const store = useAuthStore.getState()
+    if (!store.tokens) {
+      store.setUser(null)
+      return
+    }
+
+    try {
+      await loadProfile()
+      return
+    } catch {
+      /* Профиль не получен (нет сети, 5xx, таймаут) — работаем на данных
+       * из localStorage и не разлогиниваем. Если сервер явно отверг
+       * access-токен, http уже попробовал обновить его сам. */
+    }
+
+    const refreshed = await refreshSession()
+    if (!refreshed) return
+
+    try {
+      await loadProfile()
+    } catch {
+      /* Профиль обновим позже — сессия остаётся рабочей */
+    }
+  })()
+
+  return restoreInFlight
+}
+
+/** Вход по email и паролю: токены + профиль. Ошибки пробрасываются как ApiError. */
+export async function signIn(email: string, password: string): Promise<void> {
+  const session = await authApi.login({ email, password })
+  useAuthStore.getState().setSession(toTokens(session))
+  await loadProfile()
+}
+
+/** Выход: отзывает refresh-токен на сервере и чистит локальную сессию. */
+export async function signOut(): Promise<void> {
+  const refreshToken = useAuthStore.getState().tokens?.refreshToken
+  try {
+    if (refreshToken) await authApi.logout(refreshToken)
+  } catch {
+    /* Сеть недоступна — локальную сессию всё равно убираем */
+  } finally {
+    useAuthStore.getState().clear()
+  }
+}
