@@ -1,33 +1,39 @@
 import { create } from 'zustand'
 
 /*
- * Состояние сети и офлайн-очереди для интерфейса.
- * Браузер сообщает о потере/появлении сети событиями online/offline,
- * Service Worker — сообщениями о том, что запросы встали в очередь
- * или уже отправлены. Точный размер очереди живёт в SW (IndexedDB),
- * сюда передаётся только флаг «есть что синхронизировать».
+ * Состояние связи с сервером для интерфейса.
+ *
+ * navigator.onLine знает только про сеть устройства, поэтому статус
+ * уточняется активной проверкой API (pwa/connection.ts):
+ *  - checking — проверяем связь (старт приложения, возврат сети);
+ *  - offline  — сервер недоступен, проверка повторяется в фоне;
+ *  - updating — связь есть, обновляем данные (все активные query);
+ *  - online   — всё актуально, можно показывать обычный заголовок.
+ *
+ * «Обновление» относится только к проверке связи и обновлению query,
+ * а не к отдельным запросам внутри страниц.
  */
 
-export type NetworkStatus = 'online' | 'offline' | 'syncing'
+export type ConnectionStatus = 'online' | 'checking' | 'offline' | 'updating'
 
 interface NetworkState {
-  online: boolean
-  /** Есть запросы, ожидающие отправки */
-  pending: boolean
-  setOnline: (online: boolean) => void
-  setPending: (pending: boolean) => void
+  status: ConnectionStatus
+  setStatus: (status: ConnectionStatus) => void
+  /** Подтверждённая связь (мониторинг) */
+  markOnline: () => void
+  /** Ответ сервера на обычный запрос — не сбивает фазы «Соединение/Обновление» */
+  markReachable: () => void
+  markOffline: () => void
 }
 
 export const useNetworkStore = create<NetworkState>((set) => ({
-  online: typeof navigator === 'undefined' ? true : navigator.onLine,
-  pending: false,
-  setOnline: (online) => set({ online }),
-  setPending: (pending) => set({ pending }),
+  /* На старте всегда показываем проверку связи, даже если сеть есть */
+  status: 'checking',
+  setStatus: (status) => set({ status }),
+  markOnline: () => set({ status: 'online' }),
+  markReachable: () =>
+    set((state) =>
+      state.status === 'online' || state.status === 'offline' ? { status: 'online' } : state,
+    ),
+  markOffline: () => set({ status: 'offline' }),
 }))
-
-/** Итоговый статус для индикатора: офлайн важнее очереди */
-export function selectNetworkStatus(state: NetworkState): NetworkStatus {
-  if (!state.online) return 'offline'
-  if (state.pending) return 'syncing'
-  return 'online'
-}

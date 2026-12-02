@@ -1,0 +1,26 @@
+import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useNetworkStore } from '@/stores/network'
+import { startConnectionMonitor } from '@/pwa/connection'
+
+/*
+ * Связка приложения с проверкой соединения: поднимает мониторинг
+ * (старт приложения, online/offline, возврат вкладки, периодический опрос
+ * API) и обновляет все активные query после восстановления связи.
+ * Ничего не рисует — статус читают шапка и CSS через html[data-network].
+ */
+export function ConnectionBridge() {
+  const status = useNetworkStore((s) => s.status)
+  const queryClient = useQueryClient()
+
+  useEffect(
+    () => startConnectionMonitor(() => queryClient.refetchQueries({ type: 'active' })),
+    [queryClient],
+  )
+
+  useEffect(() => {
+    document.documentElement.dataset.network = status
+  }, [status])
+
+  return null
+}

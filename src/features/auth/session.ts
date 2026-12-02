@@ -27,6 +27,15 @@ function isRejection(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403)
 }
 
+/**
+ * Убирает закэшированные ответы API: после смены пользователя на общем
+ * устройстве чужие данные не должны открываться офлайн.
+ */
+function purgeApiCache(): void {
+  if (typeof navigator === 'undefined') return
+  navigator.serviceWorker?.controller?.postMessage({ type: 'clear-api-cache' })
+}
+
 /** Один refresh на все параллельные 401: остальные ждут тот же промис. */
 let refreshInFlight: Promise<boolean> | null = null
 
@@ -45,7 +54,10 @@ export function refreshSession(): Promise<boolean> {
     .catch((error: unknown) => {
       /* Токен отозван/истёк — сессию не восстановить. Без сети или при
        * сбое сервера сессию сохраняем. */
-      if (isRejection(error)) useAuthStore.getState().clear()
+      if (isRejection(error)) {
+        useAuthStore.getState().clear()
+        purgeApiCache()
+      }
       return false
     })
     .finally(() => {
@@ -113,5 +125,6 @@ export async function signOut(): Promise<void> {
     /* Сеть недоступна — локальную сессию всё равно убираем */
   } finally {
     useAuthStore.getState().clear()
+    purgeApiCache()
   }
 }

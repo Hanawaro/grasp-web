@@ -2,7 +2,6 @@ import * as React from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { AppTopBar } from './app-top-bar'
 import { MobileTabBar } from './mobile-tab-bar'
-import { OfflineBanner } from './offline-banner'
 import { SidebarNav } from './sidebar-nav'
 import { sectionTitle } from './app-nav'
 
@@ -26,7 +25,6 @@ export function AppShell() {
       <SidebarNav />
       <div className="flex min-h-dvh flex-1 flex-col md:min-w-0">
         <AppTopBar title={sectionTitle(pathname)} />
-        <OfflineBanner />
         <main className="flex-1 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-14">
           <Outlet />
         </main>

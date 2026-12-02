@@ -4,7 +4,8 @@ import './styles/index.css'
 import { AppProviders } from '@/providers/app-providers'
 import { ErrorBoundary } from '@/components/common/error-boundary'
 import { AppRouter } from '@/router/app-router'
-import { OfflineSyncBridge } from '@/pwa/offline-sync-bridge'
+import { ConnectionBridge } from '@/pwa/connection-bridge'
+import { useToastStore } from '@/stores/toast'
 import { registerServiceWorker } from '@/pwa/register'
 
 const rootEl = document.getElementById('root')
@@ -27,12 +28,24 @@ createRoot(rootEl).render(
   <StrictMode>
     <ErrorBoundary message="Произошла критическая ошибка. Перезагрузите страницу.">
       <AppProviders>
-        <OfflineSyncBridge />
+        <ConnectionBridge />
         <AppRouter />
       </AppProviders>
     </ErrorBoundary>
   </StrictMode>,
 )
 
-/* Офлайн-режим: воркер регистрируется только в собранной версии */
-registerServiceWorker(() => undefined)
+/*
+ * Офлайн-режим: воркер регистрируется только в собранной версии.
+ * Новая версия не активируется сама — предлагаем обновиться тостом,
+ * чтобы не потерять введённые данные.
+ */
+registerServiceWorker((activate) => {
+  useToastStore.getState().push({
+    title: 'Доступно обновление',
+    description: 'Перезагрузите, чтобы получить новую версию.',
+    variant: 'info',
+    duration: 20_000,
+    action: { label: 'Обновить', onClick: activate },
+  })
+})

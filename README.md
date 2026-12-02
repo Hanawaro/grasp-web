@@ -5,11 +5,12 @@ Frontend-приложение (SPA) на React 19 + TypeScript + Vite. Диза�
 ## Стек
 
 - **React 19**, TypeScript (strict), Vite
-- **React Router v6** — маршрутизация, lazy-роуты
-- **TanStack Query** — server state (кэш, инвалидация, оптимистичные обновления)
-- **Zustand** — клиентский state (тема, тосты)
+- **React Router v6** — маршрутизация, защищённые роуты
+- **TanStack Query** — server state (перезапрос активных query при восстановлении связи)
+- **Zustand** — клиентский state (сессия, тема, сеть, тосты)
 - **React Hook Form + Zod** — формы с валидацией
-- **Tailwind CSS v4** + **Radix UI** (примитивы) + **Framer Motion** — дизайн-система
+- **Tailwind CSS v4** + **Radix UI** — дизайн-система
+- **vite-plugin-pwa** — офлайн-оболочка и кэш последних ответов API
 - **Vitest + React Testing Library** — тесты
 - **ESLint + Prettier** — код-качество
 
@@ -48,16 +49,15 @@ npm run dev:lan      # слушает 0.0.0.0, http://<IP-ПК>:5173
 
 ```
 src/
-  app/            — корневой App (роутер)
   components/ui/  — дизайн-система (примитивы на Radix)
   components/layout/, common/ — каркас приложения
   config/         — конфигурация через import.meta.env
-  features/       — фичи: dashboard, kit, settings/profile, hooks-demo
-  hooks/          — custom hooks (useDebounce, useMediaQuery, …)
-  lib/            — утилиты, API-слой
+  features/       — auth, widgets, apps, settings
+  lib/            — http-слой и утилиты
   providers/      — композиция провайдеров (AppProviders)
-  router/         — маршрутизация с lazy
-  stores/         — zustand-хранилища (theme, toast)
+  pwa/            — Service Worker, проверка соединения, регистрация
+  router/         — маршрутизация и защита роутов
+  stores/         — zustand-хранилища (auth, network, theme, toast)
   styles/         — дизайн-токены Tailwind v4
   test/           — setup vitest
 ```

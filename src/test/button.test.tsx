@@ -34,22 +34,22 @@ describe('Button', () => {
 
 describe('theme store', () => {
   it('применяет тему к корневому элементу', async () => {
-    const { useThemeStore } = await import('@/stores/theme')
-    // Начальное состояние — светлое
+    const { useThemeStore, useThemeSync } = await import('@/stores/theme')
     useThemeStore.setState({ theme: 'light' })
-    // смонтируем хук-приложение
-    const { useTheme } = await import('@/stores/theme')
+
     function Probe() {
-      useTheme()
+      useThemeSync()
       return <span>ok</span>
     }
     render(<Probe />)
-    // Переключим на тёмную
+
     await waitFor(() => {
       useThemeStore.getState().toggle('dark')
     })
     await waitFor(() => {
       expect(document.documentElement.classList.contains('dark')).toBe(true)
     })
+
+    useThemeStore.setState({ theme: 'light' })
   })
 })

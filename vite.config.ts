@@ -68,9 +68,6 @@ export default defineConfig({
         // не утяжелял бандл главной страницы.
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('framer-motion') || id.includes('motion')) {
-              return 'vendor-motion'
-            }
             if (id.includes('@radix-ui') || id.includes('@floating-ui')) {
               return 'vendor-radix'
             }

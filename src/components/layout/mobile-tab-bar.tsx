@@ -71,7 +71,7 @@ export function MobileTabBar() {
               key={to}
               to={to}
               className={cn(
-                'relative z-10 flex flex-1 cursor-pointer flex-col items-center justify-center gap-[3px] rounded-[24px] px-1 pb-1 pt-1.5',
+                'relative z-10 flex flex-1 cursor-pointer flex-col items-center justify-center gap-[3px] rounded-[24px] px-1 pb-2 pt-1.5',
                 'transition-transform duration-200 ease-[var(--ease-apple)] active:scale-[0.94]',
                 isCurrent ? 'text-primary' : 'text-label-secondary',
               )}

@@ -1,5 +1,6 @@
 import { appConfig } from '@/config/env'
 import { useAuthStore } from '@/stores/auth'
+import { useNetworkStore } from '@/stores/network'
 
 /*
  * HTTP-слой поверх fetch. Backend отвечает ошибками в формате RFC 7807
@@ -9,6 +10,10 @@ import { useAuthStore } from '@/stores/auth'
  * Обновление access-токена централизовано здесь: при 401 запрос один раз
  * повторяется после refresh. Сама функция refresh регистрируется извне
  * (features/auth/session.ts), поэтому модуль не зависит от auth-фичи.
+ *
+ * Здесь же обновляется статус связи: любой живой ответ сервера — «онлайн»,
+ * сетевой сбой или таймаут — «офлайн». Ответ, отданный Service Worker из
+ * кэша, помечен заголовком x-grasp-cache и связь не подтверждает.
  */
 
 export interface ProblemDetailsBody {
@@ -61,7 +66,13 @@ export interface ApiRequestOptions {
   anonymous?: boolean
   /** Не пытаться обновить сессию при 401 (login/refresh/logout) */
   skipRefresh?: boolean
+  /** Предел ожидания ответа, мс (по умолчанию 15 с) */
+  timeoutMs?: number
 }
+
+/** Метка Service Worker: ответ отдан из кэша, сети не было */
+const CACHE_HEADER = 'x-grasp-cache'
+const DEFAULT_TIMEOUT_MS = 15_000
 
 function url(path: string): string {
   return `${appConfig.apiBaseUrl}${path}`
@@ -78,7 +89,7 @@ async function readProblem(response: Response): Promise<ProblemDetailsBody | nul
 }
 
 async function send(path: string, options: ApiRequestOptions): Promise<Response> {
-  const { method = 'GET', body, signal, anonymous } = options
+  const { method = 'GET', body, signal, anonymous, timeoutMs = DEFAULT_TIMEOUT_MS } = options
   const headers: Record<string, string> = { Accept: 'application/json, application/problem+json' }
 
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -88,12 +99,48 @@ async function send(path: string, options: ApiRequestOptions): Promise<Response>
     if (token) headers.Authorization = `Bearer ${token}`
   }
 
-  return fetch(url(path), {
-    method,
-    headers,
-    signal,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  const controller = signal ? null : new AbortController()
+  let timedOut = false
+  const timer = controller
+    ? setTimeout(() => {
+        timedOut = true
+        controller.abort()
+      }, timeoutMs)
+    : null
+
+  try {
+    return await fetch(url(path), {
+      method,
+      headers,
+      signal: signal ?? controller?.signal,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch (error) {
+    if (timedOut) {
+      throw new ApiError(0, {
+        detail: 'Сервер не отвечает. Проверьте соединение и повторите попытку.',
+      })
+    }
+    throw error
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+/** Отправляет запрос и поддерживает статус связи в актуальном состоянии. */
+async function perform(path: string, options: ApiRequestOptions): Promise<Response> {
+  try {
+    const response = await send(path, options)
+    if (!response.headers.get(CACHE_HEADER)) {
+      useNetworkStore.getState().markReachable()
+    }
+    return response
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'AbortError')) {
+      useNetworkStore.getState().markOffline()
+    }
+    throw error
+  }
 }
 
 /**
@@ -101,12 +148,12 @@ async function send(path: string, options: ApiRequestOptions): Promise<Response>
  * При 401 (если не отключено) сессия обновляется и запрос повторяется один раз.
  */
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  let response = await send(path, options)
+  let response = await perform(path, options)
 
   if (response.status === 401 && !options.skipRefresh && refresher) {
     const refreshed = await refresher()
     if (refreshed) {
-      response = await send(path, options)
+      response = await perform(path, options)
     }
   }
 
