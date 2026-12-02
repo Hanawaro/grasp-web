@@ -18,6 +18,17 @@ export interface RegisterResponse {
 
 export type UserProfile = AuthUser
 
+/** Открытая сессия пользователя (одно устройство/браузер). */
+export interface UserSession {
+  id: string
+  createdAt: string
+  lastActiveAt: string
+  expiresAt: string
+  ipAddress: string | null
+  userAgent: string | null
+  isCurrent: boolean
+}
+
 export interface LoginPayload {
   email: string
   password: string

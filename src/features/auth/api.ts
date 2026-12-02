@@ -1,5 +1,11 @@
 import { apiRequest } from '@/lib/http'
-import type { AuthSessionResponse, LoginPayload, RegisterResponse, UserProfile } from './types'
+import type {
+  AuthSessionResponse,
+  LoginPayload,
+  RegisterResponse,
+  UserProfile,
+  UserSession,
+} from './types'
 
 /*
  * Auth API. Один модуль на все используемые эндпоинты из Grasp.Api/Controllers/Auth,
@@ -44,4 +50,12 @@ export const authApi = {
     }),
 
   me: () => apiRequest<UserProfile>('/api/v1/users/me'),
+
+  sessions: () => apiRequest<UserSession[]>(`${BASE}/sessions`),
+
+  revokeSession: (sessionId: string) =>
+    apiRequest<void>(`${BASE}/sessions/${sessionId}`, { method: 'DELETE' }),
+
+  revokeOtherSessions: () =>
+    apiRequest<void>(`${BASE}/sessions/revoke-others`, { method: 'POST' }),
 }

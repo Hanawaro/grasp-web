@@ -59,8 +59,7 @@ const TabsList = React.forwardRef<
     <RadixTabs.List
       ref={listRef}
       className={cn(
-        'relative inline-flex items-center justify-center rounded-full bg-fill-quaternary p-1 text-label-secondary',
-        'w-full sm:w-auto sm:inline-flex',
+        'relative inline-flex w-full items-center justify-center rounded-full bg-fill-quaternary p-1 text-label-secondary',
         className,
       )}
       {...props}

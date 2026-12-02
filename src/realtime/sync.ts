@@ -26,6 +26,18 @@ export function onAppsOrderChanged(handler: AppsOrderHandler): () => void {
   }
 }
 
+type SessionsHandler = () => void
+
+const sessionsHandlers = new Set<SessionsHandler>()
+
+/** Подписка на изменение списка открытых сессий (вход/выход на другом устройстве). */
+export function onSessionsChanged(handler: SessionsHandler): () => void {
+  sessionsHandlers.add(handler)
+  return () => {
+    sessionsHandlers.delete(handler)
+  }
+}
+
 function hubUrl(): string {
   const base = appConfig.apiBaseUrl || window.location.origin
   return `${base.replace(/\/+$/, '')}/hubs/sync`
@@ -53,6 +65,10 @@ async function connect(): Promise<void> {
     if (Array.isArray(order)) {
       appsOrderHandlers.forEach((handler) => handler(order))
     }
+  })
+
+  hub.on('sessionsChanged', () => {
+    sessionsHandlers.forEach((handler) => handler())
   })
 
   hub.onreconnecting(() => {

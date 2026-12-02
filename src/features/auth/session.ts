@@ -22,9 +22,23 @@ function toTokens(session: AuthSessionResponse) {
   }
 }
 
-/** Сервер явно отверг сессию — только тогда её можно выкидывать */
+/** Коды, после которых сессию действительно нельзя восстановить */
+const TERMINAL_REFRESH_CODES = new Set([
+  'auth.invalid_refresh_token',
+  'auth.refresh_token_expired',
+  'auth.refresh_reuse_detected',
+])
+
+/**
+ * Сервер явно отверг сессию — только тогда её можно выкидывать.
+ * 401 без кода (например, от прокси) сессию не убивает: иначе любой
+ * случайный сбой выкидывал бы пользователя из аккаунта.
+ */
 function isRejection(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 401 || error.status === 403)
+  if (!(error instanceof ApiError)) return false
+  if (error.status === 403) return true
+  if (error.status !== 401) return false
+  return TERMINAL_REFRESH_CODES.has(error.code ?? '')
 }
 
 /**
@@ -74,6 +88,9 @@ async function performRefresh(expectedRefreshToken: string): Promise<boolean> {
     /* Токен отозван/истёк — сессию не восстановить. Без сети или при
      * сбое сервера сессию сохраняем. */
     if (isRejection(error)) {
+      if (import.meta.env.DEV && error instanceof ApiError) {
+        console.warn('[auth] сессия закрыта сервером:', error.code ?? error.status)
+      }
       useAuthStore.getState().clear()
       purgeApiCache()
     }
