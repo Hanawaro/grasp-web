@@ -1,5 +1,7 @@
 import * as React from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { findApp } from '@/features/apps/catalog'
+import { ROUTES } from '@/router/routes'
 import { AppTopBar } from './app-top-bar'
 import { MobileTabBar } from './mobile-tab-bar'
 import { SidebarNav } from './sidebar-nav'
@@ -20,11 +22,21 @@ export function AppShell() {
     window.scrollTo(0, 0)
   }, [pathname])
 
+  /*
+   * Вложенная страница приложения (/apps/:id): в шапке — название раздела,
+   * на телефоне слева появляется круглая кнопка «назад» к сетке карточек.
+   */
+  const isAppSection = pathname.startsWith(`${ROUTES.apps}/`)
+  const app = isAppSection ? findApp(pathname.split('/')[2]) : undefined
+
   return (
     <div className="md:flex md:min-h-dvh">
       <SidebarNav />
       <div className="flex min-h-dvh flex-1 flex-col md:min-w-0">
-        <AppTopBar title={sectionTitle(pathname)} />
+        <AppTopBar
+          title={app?.label ?? sectionTitle(pathname)}
+          backTo={isAppSection ? ROUTES.apps : undefined}
+        />
         <main className="flex-1 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-14">
           <Outlet />
         </main>

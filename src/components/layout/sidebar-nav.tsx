@@ -27,7 +27,8 @@ export function SidebarNav() {
 
       <nav className="flex flex-col gap-0.5" aria-label="Основная навигация">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
-          const isCurrent = pathname === to
+          /* Вложенные страницы (/apps/goals) оставляют раздел выбранным */
+          const isCurrent = pathname === to || pathname.startsWith(`${to}/`)
           return (
             <NavLink
               key={to}

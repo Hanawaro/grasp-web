@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
+import { ChevronLeft, Loader2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useNetworkStore } from '@/stores/network'
 
@@ -26,9 +27,29 @@ interface View {
 /** Сколько держим уходящий слой после окончания анимации (220 мс + запас) */
 const LEAVE_CLEANUP_MS = 340
 
-export function AppTopBar({ title }: { title: string }) {
+export function AppTopBar({ title, backTo }: { title: string; backTo?: string }) {
   const status = useNetworkStore((s) => s.status)
   const [elevated, setElevated] = React.useState(false)
+  const navigate = useNavigate()
+
+  /*
+   * Кнопка «назад» сначала проигрывает анимацию исчезновения, и только
+   * потом меняется экран.
+   */
+  const [backLeaving, setBackLeaving] = React.useState(false)
+  const backTimer = React.useRef<number | undefined>(undefined)
+
+  React.useEffect(() => () => window.clearTimeout(backTimer.current), [])
+
+  const onBackClick = (event: React.MouseEvent<HTMLAnchorElement>): void => {
+    if (!backTo || backLeaving) return
+    event.preventDefault()
+    setBackLeaving(true)
+    backTimer.current = window.setTimeout(() => {
+      navigate(backTo)
+      setBackLeaving(false)
+    }, 150)
+  }
 
   React.useEffect(() => {
     const onScroll = () => setElevated(window.scrollY > 2)
@@ -71,11 +92,41 @@ export function AppTopBar({ title }: { title: string }) {
     <header
       className={cn(
         'sticky top-0 z-30 w-full border-b bg-background transition-[border-color] duration-300 ease-out',
+        /* На десктопе шапка выровнена по надписи Grasp в сайдбаре, на iPhone — safe-area */
+        'pt-[env(safe-area-inset-top)] md:pt-[calc(env(safe-area-inset-top)+0.625rem)]',
         elevated ? 'border-separator/70' : 'border-transparent',
       )}
-      style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <div className="mx-auto flex h-11 w-full max-w-5xl items-center justify-center px-14">
+      <div className="relative flex h-11 w-full items-center justify-center px-14">
+        {backTo && (
+          <Link
+            to={backTo}
+            onClick={onBackClick}
+            aria-label="Назад"
+            className={cn(
+              /* top без translate: transform занят анимацией появления */
+              'absolute left-3 top-[calc(50%-19px)] z-10 flex h-[38px] w-[38px] items-center justify-center rounded-full',
+              backLeaving
+                ? 'animate-back-out pointer-events-none'
+                : 'animate-back-in',
+              /* Масштаб всегда от центра кнопки — и появление, и уход */
+              'origin-center bg-fill text-foreground/85',
+              'transition-[transform,background-color] duration-150 ease-[var(--ease-apple)]',
+              'hover:bg-fill-secondary active:scale-95',
+              /* На iPad кнопка — капсула с подписью у самой боковой панели;
+                 отступ слева равен просвету над кнопкой */
+              'md:left-[13px] md:w-auto md:gap-1 md:pl-2 md:pr-3',
+            )}
+          >
+            {/* Шеврон чуть левее геометрического центра — оптическая поправка */}
+            <ChevronLeft
+              className="relative left-[-1px] h-[22px] w-[22px] md:h-[21px] md:w-[21px]"
+              strokeWidth={2.3}
+              aria-hidden
+            />
+            <span className="hidden text-[15px] font-medium leading-none md:inline">Назад</span>
+          </Link>
+        )}
         <h1
           aria-live="polite"
           className="relative flex h-full min-w-0 items-center justify-center text-[17px] font-semibold leading-none tracking-[-0.01em]"

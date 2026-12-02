@@ -18,75 +18,21 @@ import {
 } from '@dnd-kit/sortable'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CSS } from '@dnd-kit/utilities'
-import { BookOpen, LayoutDashboard, ListChecks, Star, Target, Wallet } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { onAppsOrderChanged } from '@/realtime/sync'
 import { useAuthStore } from '@/stores/auth'
-import { useToastStore } from '@/stores/toast'
+import { useThemeStore } from '@/stores/theme'
 import { appsApi } from './api'
+import { APPS, appPath, type AppDefinition } from './catalog'
 
 /*
  * Экран приложений в духе домашнего экрана iOS: цветные карточки-плитки.
  * Порядок меняется перетаскиванием и хранится на сервере в настройках
  * пользователя (app.user_preferences), поэтому переезжает между
  * устройствами; localStorage — офлайн-копия на случай отсутствия сети.
- * Тап по карточке пока показывает заглушку — разделы ещё не реализованы.
+ * Тап открывает страницу раздела /apps/:id, перетаскивание — меняет порядок.
  */
-
-interface AppDefinition {
-  id: string
-  label: string
-  /** Короткое описание раздела — заполняет карточку */
-  subtitle: string
-  icon: typeof Target
-  /** Градиент иконки, как у системных приложений */
-  gradient: string
-}
-
-const APPS: AppDefinition[] = [
-  {
-    id: 'goals',
-    label: 'Цели',
-    subtitle: 'Что делать сейчас и прогноз',
-    icon: Target,
-    gradient: 'linear-gradient(160deg, #34c759, #249a42)',
-  },
-  {
-    id: 'reminders',
-    label: 'Напоминания',
-    subtitle: 'Интервалы, сдвиги и беклог',
-    icon: ListChecks,
-    gradient: 'linear-gradient(160deg, #ff7a7a, #f04a52)',
-  },
-  {
-    id: 'finance',
-    label: 'Финансы',
-    subtitle: 'Кошельки, переводы, статистика',
-    icon: Wallet,
-    gradient: 'linear-gradient(160deg, #3ad9d0, #12b0c4)',
-  },
-  {
-    id: 'boards',
-    label: 'Доски',
-    subtitle: 'Канбан, беклог и статистика',
-    icon: LayoutDashboard,
-    gradient: 'linear-gradient(160deg, #b475ff, #7a5cf0)',
-  },
-  {
-    id: 'grades',
-    label: 'Оценки',
-    subtitle: 'Ежедневные метрики и настройки',
-    icon: Star,
-    gradient: 'linear-gradient(160deg, #ffb84d, #ff9a0a)',
-  },
-  {
-    id: 'diary',
-    label: 'Дневник',
-    subtitle: 'Записи по дням',
-    icon: BookOpen,
-    gradient: 'linear-gradient(160deg, #4f86ff, #3257e8)',
-  },
-]
 
 const ORDER_KEY = 'grasp-apps-order'
 
@@ -114,7 +60,7 @@ export function AppsPage() {
   const [reordered, setReordered] = React.useState(false)
   /* Клик после перетаскивания не должен считаться тапом по карточке */
   const lastDragEnd = React.useRef(0)
-  const toast = useToastStore((s) => s.push)
+  const navigate = useNavigate()
   const userId = useAuthStore((s) => s.user?.id ?? 'anonymous')
 
   /*
@@ -203,11 +149,7 @@ export function AppsPage() {
                   app={app}
                   onOpen={() => {
                     if (Date.now() - lastDragEnd.current < 250) return
-                    toast({
-                      title: `«${app.label}»`,
-                      description: 'Раздел в разработке.',
-                      variant: 'info',
-                    })
+                    navigate(appPath(app.id))
                   }}
                 />
               )
@@ -224,6 +166,8 @@ function AppTile({ app, onOpen }: { app: AppDefinition; onOpen: () => void }) {
     id: app.id,
   })
   const Icon = app.icon
+  const theme = useThemeStore((s) => s.theme)
+  const gradient = theme === 'dark' ? app.gradientDark : app.gradient
 
   return (
     <div
@@ -239,16 +183,17 @@ function AppTile({ app, onOpen }: { app: AppDefinition; onOpen: () => void }) {
       )}
     >
       <div
-        style={{ backgroundImage: app.gradient }}
+        style={{ backgroundImage: gradient }}
         className={cn(
-          'relative flex aspect-[1.08] flex-col justify-between overflow-hidden rounded-[16px] p-3.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),var(--g-shadow-sm)] transition-transform duration-[120ms] md:aspect-[1.22] md:rounded-[18px] md:p-4',
+          'relative flex aspect-[1.08] flex-col justify-between overflow-hidden rounded-[16px] p-3.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),var(--g-shadow-sm)]',
+          'transition duration-200 ease-[var(--ease-apple)] md:aspect-[1.22] md:rounded-[18px] md:p-4',
           isDragging
             ? 'scale-105 shadow-[var(--g-shadow-lg)]'
-            : 'group-active:scale-[0.97]',
+            : 'group-active:scale-[0.97] md:group-hover:-translate-y-1 md:group-hover:shadow-[var(--g-shadow-lg)]',
         )}
       >
         <Icon
-          className="pointer-events-none absolute -right-3 -top-3 h-24 w-24 text-white/10 md:h-32 md:w-32"
+          className="pointer-events-none absolute -right-3 -top-3 h-24 w-24 text-white/10 transition-colors duration-200 md:h-32 md:w-32 md:group-hover:text-white/20"
           strokeWidth={1.2}
           aria-hidden
         />

@@ -65,7 +65,8 @@ export function MobileTabBar() {
         />
 
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
-          const isCurrent = pathname === to
+          /* Вложенные страницы (/apps/goals) оставляют вкладку выбранной */
+          const isCurrent = pathname === to || pathname.startsWith(`${to}/`)
           return (
             <NavLink
               key={to}

@@ -1,4 +1,4 @@
-import { useAuthStore } from '@/stores/auth'
+import { syncSessionFromStorage, useAuthStore } from '@/stores/auth'
 import { setSessionRefresher, ApiError } from '@/lib/http'
 import { authApi } from './api'
 import type { AuthSessionResponse } from './types'
@@ -39,27 +39,56 @@ function purgeApiCache(): void {
 /** Один refresh на все параллельные 401: остальные ждут тот же промис. */
 let refreshInFlight: Promise<boolean> | null = null
 
+/*
+ * Обновление токенов сериализуется между вкладками: refresh-токен
+ * одноразовый, и если две вкладки пришлют один и тот же, сервер посчитает
+ * это повторным использованием и отзовёт все сессии пользователя.
+ */
+const REFRESH_LOCK = 'grasp-refresh-session'
+
+async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+  if (locks?.request) return locks.request(REFRESH_LOCK, () => task())
+  return task()
+}
+
+/** Обновляет сессию, если её ещё не обновила другая вкладка. */
+async function performRefresh(expectedRefreshToken: string): Promise<boolean> {
+  syncSessionFromStorage()
+
+  const current = useAuthStore.getState().tokens?.refreshToken
+  if (!current) return false
+  /* Пока ждали блокировку, соседняя вкладка уже получила новую пару */
+  if (current !== expectedRefreshToken) return true
+
+  try {
+    const session = await authApi.refresh(current)
+    useAuthStore.getState().setSession(toTokens(session))
+    return true
+  } catch (error) {
+    /* Запрос мог упасть уже после того, как другая вкладка всё обновила */
+    syncSessionFromStorage()
+    const latest = useAuthStore.getState().tokens?.refreshToken
+    if (latest && latest !== current) return true
+
+    /* Токен отозван/истёк — сессию не восстановить. Без сети или при
+     * сбое сервера сессию сохраняем. */
+    if (isRejection(error)) {
+      useAuthStore.getState().clear()
+      purgeApiCache()
+    }
+    return false
+  }
+}
+
 export function refreshSession(): Promise<boolean> {
   if (refreshInFlight) return refreshInFlight
 
   const refreshToken = useAuthStore.getState().tokens?.refreshToken
   if (!refreshToken) return Promise.resolve(false)
 
-  refreshInFlight = authApi
-    .refresh(refreshToken)
-    .then((session) => {
-      useAuthStore.getState().setSession(toTokens(session))
-      return true
-    })
-    .catch((error: unknown) => {
-      /* Токен отозван/истёк — сессию не восстановить. Без сети или при
-       * сбое сервера сессию сохраняем. */
-      if (isRejection(error)) {
-        useAuthStore.getState().clear()
-        purgeApiCache()
-      }
-      return false
-    })
+  refreshInFlight = withRefreshLock(() => performRefresh(refreshToken))
+    .catch(() => false)
     .finally(() => {
       refreshInFlight = null
     })

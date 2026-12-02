@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/login-page'
 import { RegisterPage } from '@/features/auth/register-page'
 import { WidgetsPage } from '@/features/widgets/widgets-page'
 import { AppsPage } from '@/features/apps/apps-page'
+import { AppSectionPage } from '@/features/apps/app-section-page'
 import { SettingsPage } from '@/features/settings/settings-page'
 import { HOME_ROUTE, ROUTES, routeSegment } from './routes'
 
@@ -49,6 +50,7 @@ export function AppRouter() {
         <Route index element={<Navigate to={HOME_ROUTE} replace />} />
         <Route path={routeSegment(ROUTES.widgets)} element={<WidgetsPage />} />
         <Route path={routeSegment(ROUTES.apps)} element={<AppsPage />} />
+        <Route path={`${routeSegment(ROUTES.apps)}/:appId`} element={<AppSectionPage />} />
         <Route path={routeSegment(ROUTES.settings)} element={<SettingsPage />} />
         <Route path="*" element={<Navigate to={HOME_ROUTE} replace />} />
       </Route>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import * as React from 'react'
 import { create } from 'zustand'
 
 export type Theme = 'light' | 'dark'
@@ -63,10 +63,11 @@ function syncThemeColor(theme: Theme): void {
   meta.content = theme === 'dark' ? '#000000' : '#f2f2f7'
 }
 
-function applyTheme(theme: Theme): void {
+function applyTheme(theme: Theme, animateSwitch: boolean): void {
   const root = document.documentElement
-  // Один кадр без transition: все поверхности меняют цвет одновременно
-  root.classList.add('theme-switching')
+  // Один кадр без transition: все поверхности меняют цвет одновременно.
+  // На первом рендере тема уже стоит из инлайн-скрипта — гасить нечего.
+  if (animateSwitch) root.classList.add('theme-switching')
   root.classList.toggle('dark', theme === 'dark')
   root.setAttribute('data-theme', theme)
   try {
@@ -75,9 +76,14 @@ function applyTheme(theme: Theme): void {
     /* ignore */
   }
   syncThemeColor(theme)
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => root.classList.remove('theme-switching'))
-  })
+
+  if (!animateSwitch) return
+
+  /* rAF не выполняется в скрытой вкладке — подстраховываемся таймером,
+     иначе класс остаётся навсегда и убивает все transition в приложении */
+  const cleanup = (): void => root.classList.remove('theme-switching')
+  requestAnimationFrame(() => requestAnimationFrame(cleanup))
+  window.setTimeout(cleanup, 150)
 }
 
 /**
@@ -87,8 +93,12 @@ function applyTheme(theme: Theme): void {
  */
 export function useThemeSync(): void {
   const theme = useThemeStore((s) => s.theme)
-  useEffect(() => {
-    applyTheme(theme)
+  const previous = React.useRef<Theme | null>(null)
+
+  React.useEffect(() => {
+    const changed = previous.current !== null && previous.current !== theme
+    previous.current = theme
+    applyTheme(theme, changed)
   }, [theme])
 }
 

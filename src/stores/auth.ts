@@ -90,6 +90,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 }))
 
+/**
+ * Подхватывает сессию, которую обновила другая вкладка.
+ * Без этого вкладка остаётся со старым refresh-токеном и при следующем
+ * обновлении присылает уже отозванный — сервер считает это компрометацией
+ * и разлогинивает пользователя во всех сессиях.
+ */
+export function syncSessionFromStorage(): void {
+  if (typeof window === 'undefined') return
+
+  const stored = readStored()
+  const current = useAuthStore.getState()
+
+  if (!stored) {
+    if (current.tokens) useAuthStore.setState({ tokens: null, user: null })
+    return
+  }
+
+  if (
+    stored.tokens.accessToken !== current.tokens?.accessToken ||
+    stored.tokens.refreshToken !== current.tokens?.refreshToken
+  ) {
+    useAuthStore.setState({ tokens: stored.tokens, user: stored.user ?? current.user })
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) syncSessionFromStorage()
+  })
+}
+
 /** Есть активная сессия (токены). Профиль может догружаться. */
 export function useIsAuthenticated(): boolean {
   return useAuthStore((s) => s.tokens !== null)

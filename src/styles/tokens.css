@@ -306,6 +306,10 @@
   --animate-title-in: title-in 0.17s cubic-bezier(0.2, 0, 0, 1) both;
   --animate-title-in-delayed: title-in 0.17s cubic-bezier(0.2, 0, 0, 1) 0.11s both;
   --animate-title-out: title-out 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  /* Появление круглой кнопки «назад»: пружинистый «прыжок», как в iOS */
+  --animate-back-in: back-in 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  /* Уход кнопки после нажатия — перед сменой экрана */
+  --animate-back-out: back-out 0.16s cubic-bezier(0.4, 0, 1, 1) forwards;
 
   @keyframes accordion-down {
     from {
@@ -365,6 +369,30 @@
     }
     100% {
       transform: scale(1);
+    }
+  }
+  @keyframes back-in {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes back-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.6);
     }
   }
   @keyframes title-in {
