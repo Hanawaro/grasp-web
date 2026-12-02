@@ -1,26 +1,32 @@
+import { appConfig } from '@/config/env'
 import { useNetworkStore } from '@/stores/network'
 
 /*
- * Проверка связи с API и её периодичность.
+ * Отслеживание связи с API.
  *
- * navigator.onLine врёт: сеть может быть, а сервер лежать. Поэтому
- * доступность определяется реальным запросом к API — без токена и без
- * побочных эффектов (неавторизованный GET вернёт 401, и это уже ответ).
- * Запрос помечен заголовком x-grasp-probe, и Service Worker пропускает
- * его к сети напрямую: иначе кэш отдал бы старый ответ и «соединение»
- * восстанавливалось бы на бумаге.
+ * Задача — заметить обрыв связи у устройства (мобильная сеть, смена Wi-Fi,
+ * фильтрация трафика), а не опрашивать сервер по таймеру. Поэтому в обычной
+ * работе запросов нет вообще:
+ *  - сеть пропала → событие offline браузера, статус «Соединение» сразу;
+ *  - сеть вернулась → одно подтверждение запросом к /api/v1/health;
+ *  - пока статус offline — повтор раз в RETRY_DELAY_MS, и только тогда
+ *    в Network появляются health-запросы;
+ *  - возврат во вкладку после долгого отсутствия — одно подтверждение,
+ *    потому что в фоне таймеры и сокеты могут «залипнуть».
  *
- * После восстановления связи приложение показывает «Обновление» и
- * дожидается перезапроса активных query, как в Telegram.
+ * SignalR-сокет (realtime/sync.ts) сообщает о своём состоянии через
+ * reportRealtimeConnected/Disconnected — это ещё один бесплатный детектор.
+ * Адрес пробы берётся из appConfig.apiBaseUrl (в dev — бэкенд на :5169),
+ * заголовок x-grasp-probe заставляет Service Worker пропустить запрос к сети.
  */
 
-const PROBE_URL = '/api/v1/users/me'
+const PROBE_URL = `${appConfig.apiBaseUrl}/api/v1/health`
 const PROBE_HEADER = 'x-grasp-probe'
 const PROBE_TIMEOUT_MS = 4000
-/** Как часто проверяем сервер, пока связи нет */
-const RETRY_DELAY_MS = 10_000
-/** Редкая проверка при нормальной работе — связь может пропасть незаметно */
-const IDLE_DELAY_MS = 15_000
+/** Повтор проверки, пока связи нет */
+const RETRY_DELAY_MS = 8_000
+/** Возврат во вкладку после паузы — подтверждаем связь одним запросом */
+const HIDDEN_REFRESH_MS = 2 * 60_000
 /** Минимум, на который показываем «Обновление» — чтобы не мигало */
 const MIN_UPDATING_MS = 450
 
@@ -51,20 +57,36 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+/** Сокет подключился — связь есть (не сбивает фазы «Соединение/Обновление») */
+export function reportRealtimeConnected(): void {
+  useNetworkStore.getState().markReachable()
+}
+
+/** Сокет потерял соединение — показываем «Соединение» и включаем повтор */
+export function reportRealtimeDisconnected(): void {
+  useNetworkStore.getState().markOffline()
+}
+
 /**
- * Подписка на сетевые события, периодическая проверка и обновление query
- * после восстановления связи. Возвращает функцию отписки.
+ * Подписка на события сети и сокета. Возвращает функцию отписки.
  */
 export function startConnectionMonitor(refresh: RefreshQueries): () => void {
-  const store = useNetworkStore.getState()
   let stopped = false
   let running = false
   let timer: number | undefined
+  let hiddenAt: number | null = null
 
-  const scheduleNext = (): void => {
-    window.clearTimeout(timer)
-    const reachable = useNetworkStore.getState().status === 'online'
-    timer = window.setTimeout(() => void run(), reachable ? IDLE_DELAY_MS : RETRY_DELAY_MS)
+  const clearTimer = (): void => {
+    if (timer !== undefined) {
+      window.clearTimeout(timer)
+      timer = undefined
+    }
+  }
+
+  const scheduleRetry = (): void => {
+    if (stopped) return
+    clearTimer()
+    timer = window.setTimeout(() => void run(), RETRY_DELAY_MS)
   }
 
   /* Обновление данных: пока идёт — в шапке «Обновление» */
@@ -80,9 +102,10 @@ export function startConnectionMonitor(refresh: RefreshQueries): () => void {
     if (rest > 0) await wait(rest)
   }
 
-  const run = async (): Promise<void> => {
+  const run = async (options: { refresh?: boolean } = {}): Promise<void> => {
     if (stopped || running) return
     running = true
+    clearTimer()
 
     try {
       if (!navigator.onLine) {
@@ -99,49 +122,76 @@ export function startConnectionMonitor(refresh: RefreshQueries): () => void {
         return
       }
 
-      /* Рутинная проверка при рабочей связи не должна мигать «Обновлением» */
-      if (!wasOnline) await syncQueries()
+      /* «Обновление» — только при возврате связи или после долгой паузы */
+      if (!wasOnline || options.refresh) await syncQueries()
       if (stopped) return
 
       useNetworkStore.getState().markOnline()
     } finally {
       running = false
-      if (!stopped) scheduleNext()
+      if (!stopped && useNetworkStore.getState().status === 'offline') scheduleRetry()
     }
   }
+
+  /* Статус мог смениться извне (сокет) — поддерживаем цикл повторов */
+  const unsubscribe = useNetworkStore.subscribe((state, previous) => {
+    if (state.status === 'offline' && previous.status !== 'offline') scheduleRetry()
+    if (state.status === 'online') clearTimer()
+  })
 
   const onOnline = (): void => {
     void run()
   }
+
   const onOffline = (): void => {
     useNetworkStore.getState().markOffline()
-    scheduleNext()
+    scheduleRetry()
   }
-  const onVisible = (): void => {
-    if (document.visibilityState === 'visible') void run()
+
+  const onVisibility = (): void => {
+    if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now()
+      return
+    }
+
+    const away = hiddenAt === null ? 0 : Date.now() - hiddenAt
+    hiddenAt = null
+
+    if (useNetworkStore.getState().status !== 'online') {
+      void run()
+    } else if (away > HIDDEN_REFRESH_MS) {
+      void run({ refresh: true })
+    }
   }
-  /* Возврат в приложение (вкладка, standalone) — сразу проверяем связь */
+
+  /* Возврат в приложение (вкладка, standalone) при потере связи */
   const onFocus = (): void => {
-    void run()
+    if (useNetworkStore.getState().status !== 'online') void run()
   }
 
   window.addEventListener('online', onOnline)
   window.addEventListener('offline', onOffline)
   window.addEventListener('focus', onFocus)
   window.addEventListener('pageshow', onFocus)
-  document.addEventListener('visibilitychange', onVisible)
+  document.addEventListener('visibilitychange', onVisibility)
 
-  /* Проверяем связь сразу при заходе в приложение */
-  void run()
+  if (navigator.onLine) {
+    hiddenAt = document.visibilityState === 'hidden' ? Date.now() : null
+    /* Одна проверка при старте: до неё статус «Соединение» */
+    void run()
+  } else {
+    useNetworkStore.getState().markOffline()
+  }
 
   return () => {
     stopped = true
-    window.clearTimeout(timer)
+    clearTimer()
+    unsubscribe()
     window.removeEventListener('online', onOnline)
     window.removeEventListener('offline', onOffline)
     window.removeEventListener('focus', onFocus)
     window.removeEventListener('pageshow', onFocus)
-    document.removeEventListener('visibilitychange', onVisible)
-    store.setStatus('checking')
+    document.removeEventListener('visibilitychange', onVisibility)
+    useNetworkStore.getState().setStatus('checking')
   }
 }

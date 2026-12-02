@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ToastProvider } from '@/components/ui/toast'
 import { AuthProvider } from '@/features/auth/auth-provider'
+import { RealtimeBridge } from '@/realtime/realtime-bridge'
 import { useThemeSync } from '@/stores/theme'
 
 const queryClient = new QueryClient({
@@ -34,6 +35,7 @@ export function AppProviders({ children }: AppProvidersProps) {
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          <RealtimeBridge />
           <TooltipProvider delayDuration={200}>
             <ToastProvider>{children}</ToastProvider>
           </TooltipProvider>

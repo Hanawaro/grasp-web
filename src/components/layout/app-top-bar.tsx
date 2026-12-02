@@ -118,7 +118,7 @@ function renderContent(item: View, clamp: boolean): React.ReactNode {
         <Loader2
           /* top-[1px] — оптическая поправка: у дуги разрыв сверху-справа,
              из-за него геометрический центр кажется выше центра строки */
-          className="relative top-[1px] h-[22px] w-[22px] shrink-0 animate-spin text-primary"
+          className="relative top-[0px] h-[22px] w-[22px] shrink-0 animate-spin text-primary"
           strokeWidth={1.75}
           aria-hidden
         />

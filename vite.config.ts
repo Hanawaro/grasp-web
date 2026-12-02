@@ -46,15 +46,9 @@ export default defineConfig({
     strictPort: false,
     // Разрешаем сборку/просмотр с телефона по LAN
     cors: true,
-    // Backend Grasp.Api по умолчанию поднимается на :5169 (профиль http).
-    // Прокси держит API на том же origin, что и SPA: CORS не нужен,
-    // а allowedOrigins в backend остаётся пустым (запрет чужих origin).
-    proxy: {
-      '/api': {
-        target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:5169',
-        changeOrigin: true,
-      },
-    },
+    // Прокси на бэкенд здесь нет намеренно: dev-сервер отдаёт только SPA.
+    // Адрес API задаёт src/config/env.ts (VITE_API_BASE_URL или хост:5169),
+    // поэтому запросы уходят прямо в Grasp.Api, а CORS настроен на бэкенде.
   },
   preview: {
     host: true,
