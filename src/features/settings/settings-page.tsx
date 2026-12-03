@@ -139,20 +139,7 @@ export function SettingsPage() {
       <section>
         <h2 className="mb-2 px-4 text-[13px] font-normal text-label-secondary">Устройства</h2>
         <div className="list-surface">
-          {sessions.isPending && <SessionsSkeleton />}
-
-          {sessions.isError && (
-            <div className="list-row flex items-center justify-between gap-3 px-4 py-3">
-              <span className="text-[13px] text-label-secondary">Не удалось загрузить устройства</span>
-              <button
-                type="button"
-                onClick={() => void sessions.refetch()}
-                className="text-[15px] text-primary"
-              >
-                Повторить
-              </button>
-            </div>
-          )}
+          {(sessions.isPending || sessions.isError) && <SessionsSkeleton />}
 
           {list.map((session) => (
             <SessionRow

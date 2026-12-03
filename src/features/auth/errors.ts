@@ -57,7 +57,7 @@ export function describeAuthError(error: unknown): AuthErrorView {
 
   if (error instanceof TypeError) {
     return {
-      message: 'Нет связи с сервером. Проверьте, что API запущен и доступен.',
+      message: 'Не удалось выполнить запрос.',
     }
   }
 
