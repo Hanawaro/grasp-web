@@ -1,0 +1,309 @@
+@import './tokens.css';
+
+/*
+ * Глобальные базовые стили. Используем @layer base, чтобы их можно было
+ * переопределять утилитами в разметке. Семантические классы для поверхностей
+ * (glass/panel) определены здесь как компонентные алиасы дизайн-системы.
+ */
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    html {
+        scroll-behavior: smooth;
+        background-color: var(--g-background);
+        color-scheme: light;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    /* Нативные скроллбары и контролы в тёмной теме */
+    html.dark {
+        color-scheme: dark;
+    }
+
+    html,
+    body,
+    #root {
+        height: 100%;
+    }
+
+    body {
+        @apply bg-background text-foreground font-sans text-body;
+        font-feature-settings: 'cv11', 'ss01';
+        /*
+     * Приложение ведёт себя как нативное: случайное выделение текста
+     * при тапах и перетаскивании не нужно. Выделение остаётся там, где
+     * оно осмысленно — поля ввода, текст письма/сообщения, адреса и коды
+     * (класс .selectable).
+     */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    input,
+    textarea,
+    select,
+    [contenteditable='true'],
+    [contenteditable=''],
+    .selectable {
+        -webkit-user-select: text;
+        user-select: text;
+        -webkit-touch-callout: default;
+    }
+
+    /* iOS-типографика: заголовки плотнее и с отрицательным трекингом */
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply text-foreground font-semibold;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+    }
+
+    /*
+   * Tailwind v4 в preflight ставит button { cursor: default }, поэтому
+   * интерактивные элементы не показывали «руку». Возвращаем указатель
+   * всем кликабельным контролам (кроме выключенных).
+   */
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    [role='tab']:not([data-disabled]),
+    [role='switch']:not(:disabled),
+    [role='checkbox']:not(:disabled),
+    [role='radio']:not(:disabled),
+    [role='menuitem'],
+    summary,
+    label[for],
+    select:not(:disabled),
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    input[type='date']:not(:disabled),
+    input[type='time']:not(:disabled),
+    input[type='file']:not(:disabled) {
+        cursor: pointer;
+    }
+
+    /*
+   * touch-action: manipulation убирает 300-мс задержку тапа и двойной зум,
+   * из-за которых на телефоне «проглатывались» нажатия на меню/кнопки.
+   */
+    button,
+    [role='button'],
+    [role='tab'],
+    [role='menuitem'],
+    summary,
+    a {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    button:disabled,
+    [aria-disabled='true'],
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+        cursor: not-allowed;
+    }
+
+    /*
+   * iOS Safari даёт input[type=date|time] нативный intrinsic-размер и не
+   * сжимает его по width: 100% — поле вылезало за карточку и за экран.
+   * appearance: none + min-width: 0 + ограничение ширины решают это,
+   * нативный выбор даты при этом сохраняется (тап по полю открывает пикер).
+   */
+    input[type='date'],
+    input[type='time'],
+    input[type='datetime-local'],
+    input[type='month'],
+    input[type='week'] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    /* Внутренние части нативного контрола тоже не должны распирать поле */
+    input[type='date']::-webkit-date-and-time-value,
+    input[type='time']::-webkit-date-and-time-value,
+    input[type='datetime-local']::-webkit-date-and-time-value {
+        min-width: 0;
+        text-align: left;
+    }
+
+    input[type='date']::-webkit-datetime-edit,
+    input[type='time']::-webkit-datetime-edit,
+    input[type='datetime-local']::-webkit-datetime-edit {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    /*
+   * Мобильные браузеры зумируют страницу, если у поля шрифт меньше 16px.
+   * Держим 16px на узких экранах, чтобы фокус не «прыгал» масштабом.
+   */
+    @media (max-width: 640px) {
+        input:not([type='checkbox']):not([type='radio']),
+        select,
+        textarea {
+            font-size: 16px;
+        }
+    }
+
+    /*
+   * Нативные date/time в Windows выглядят чужеродно (системный глиф,
+   * разъезжающиеся сегменты). На Apple-платформах оставляем системный вид
+   * как есть — атрибут data-platform ставится в main.tsx.
+   */
+    html[data-platform='other'] input[type='date'],
+    html[data-platform='other'] input[type='time'],
+    html[data-platform='other'] input[type='datetime-local'] {
+        position: relative;
+        padding-right: 2.25rem;
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+        background-size: 16px 16px;
+    }
+
+    html[data-platform='other'] input[type='date'],
+    html[data-platform='other'] input[type='datetime-local'] {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 11h18'/%3E%3C/svg%3E");
+    }
+
+    html[data-platform='other'] input[type='time'] {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+    }
+
+    /* Нативный значок прячем, но оставляем кликабельным на всю площадь поля */
+    html[data-platform='other'] input[type='date']::-webkit-calendar-picker-indicator,
+    html[data-platform='other'] input[type='time']::-webkit-calendar-picker-indicator,
+    html[data-platform='other'] input[type='datetime-local']::-webkit-calendar-picker-indicator {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    html[data-platform='other'] input[type='date']::-webkit-datetime-edit-text,
+    html[data-platform='other'] input[type='time']::-webkit-datetime-edit-text {
+        padding: 0 1px;
+        color: var(--g-label-tertiary);
+    }
+
+    /* Аккуратная полоса прокрутки */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: var(--g-fill);
+        border-radius: 999px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::selection {
+        background: color-mix(in srgb, var(--g-primary) 22%, transparent);
+    }
+
+    /*
+   * iOS не рисует обводку при фокусе — состояние показываем фоном и цветом
+   * (у полей меняется заливка, у кнопок и табов — фон).
+   */
+    :focus,
+    :focus-visible {
+        outline: none;
+    }
+
+    /*
+   * Переключение темы должно быть одномоментным: гасим все transition на
+   * время смены темы, иначе шапка, контент и карточки «догоняют» друг
+   * друга с разными задержками. Разрешаем только геометрию — иначе
+   * бегунки переключателей теряли анимацию, когда тема менялась тем же
+   * тапом.
+   */
+    html.theme-switching *,
+    html.theme-switching *::before,
+    html.theme-switching *::after {
+        transition-property: transform, translate, scale, rotate, width, height, opacity !important;
+        transition-delay: 0s !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /*
+   * Liquid Glass (iOS 26/27): полупрозрачный слой с сильной заливкой,
+   * blur-ом и светлым внутренним краем сверху — выглядит как материал
+   * системы, а не как «карточка с border».
+   */
+    .glass {
+        background-color: var(--g-glass-fallback);
+        border: 1px solid var(--g-card-border);
+        -webkit-backdrop-filter: blur(var(--g-glass-blur)) saturate(180%);
+        backdrop-filter: blur(var(--g-glass-blur)) saturate(180%);
+        box-shadow:
+            inset 0 1px 0 var(--g-glass-edge),
+            var(--g-shadow-sm);
+    }
+
+    .glass-strong {
+        background-color: var(--g-glass-strong);
+        border: 1px solid var(--g-card-border);
+        -webkit-backdrop-filter: blur(calc(var(--g-glass-blur) * 1.2)) saturate(190%);
+        backdrop-filter: blur(calc(var(--g-glass-blur) * 1.2)) saturate(190%);
+        box-shadow:
+            inset 0 1px 0 var(--g-glass-edge),
+            var(--g-shadow-md);
+    }
+
+    /* Нативный материал, где браузер умеет (Safari 26+/iOS 26) */
+    @supports (background: -apple-visual-effect) or (background: -webkit-backdrop-filter) {
+        .glass {
+            background-image: linear-gradient(
+                to bottom,
+                color-mix(in srgb, var(--g-glass-tint) 70%, transparent),
+                color-mix(in srgb, var(--g-glass-tint) 35%, transparent)
+            );
+        }
+    }
+
+    /*
+   * Карточка в группированном списке iOS: сплошная поверхность без тени,
+   * разделители даёт сам список, поэтому border не нужен.
+   */
+    .panel {
+        @apply bg-card rounded-[18px];
+    }
+
+    /* Контентное поле в стиле iOS: белая карточка на группированном фоне */
+    .list-surface {
+        @apply overflow-hidden rounded-[18px] bg-card;
+    }
+
+    /* Hairline-разделитель внутри карточки, как в настройках iOS */
+    .list-row {
+        @apply border-b border-separator/60 last:border-b-0;
+    }
+}

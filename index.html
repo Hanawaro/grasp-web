@@ -41,12 +41,18 @@
       // Первичная установка темы до рендера, чтобы не мигало (FOUC).
       // Сохранённая пользователем тема имеет приоритет; по умолчанию — светлая.
       ;(function () {
-        var theme = 'light'
+        var dark = false
+        try {
+          dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+        } catch (e) {
+          /* matchMedia недоступен — считаем тему светлой */
+        }
+        var theme = dark ? 'dark' : 'light'
         try {
           var stored = localStorage.getItem('grasp-theme')
           if (stored === 'dark' || stored === 'light') theme = stored
         } catch (e) {
-          /* localStorage недоступен — остаёмся на светлой теме */
+          /* localStorage недоступен — остаёмся на системной теме */
         }
         var root = document.documentElement
         root.classList.add(theme)

@@ -16,10 +16,24 @@ export default defineConfig([
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
-    languageOptions: {
-      globals: globals.browser,
+        languageOptions: {
+            globals: globals.browser,
+        },
+        rules: {
+            'no-nested-ternary': 'error',
+            '@typescript-eslint/no-unused-vars': [
+                'error',
+                { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+            ],
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector: "MemberExpression[object.name='React'][property.name=/^use/]",
+                    message: 'Хуки импортируются напрямую: import { useEffect } from "react"',
+                },
+            ],
+        },
     },
-  },
   {
     files: ['**/*.{tsx}'],
     plugins: { tailwind },
@@ -31,7 +45,7 @@ export default defineConfig([
   {
     // Примитивы дизайн-системы экспортируют константы (buttonVariants и т.п.)
     // вместе с компонентами — это нормальный паттерн для UI-китов.
-    files: ['src/components/ui/*.{ts,tsx}'],
+    files: ['src/shared/ui/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

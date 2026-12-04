@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // server.host = true — слушает все интерфейсы (0.0.0.0), чтобы dev-сервер
 // был доступен с телефона по локальной сети (http://<IP-ПК>:5173).
-// Настройки подтягиваются из переменных окружения (см. src/config/env.ts),
+// Настройки подтягиваются из переменных окружения (см. src/shared/config/env.ts),
 // но дефолтные значения заданы прямо здесь, чтобы проект работал сразу.
 export default defineConfig({
   plugins: [
@@ -17,13 +17,13 @@ export default defineConfig({
     tailwindcss(),
     /*
      * PWA: офлайн-оболочка и кэш API. Роутинг запросов и очередь
-     * мутаций описаны в src/pwa/sw.ts — плагин только собирает воркер.
+     * мутаций описаны в src/app/runtime/pwa/sw.ts — плагин только собирает воркер.
      * registerType manual: регистрацией и предложением перезагрузки
-     * управляет src/pwa/register.ts.
+     * управляет src/app/runtime/pwa/register.ts.
      */
     VitePWA({
       strategies: 'injectManifest',
-      srcDir: 'src/pwa',
+      srcDir: 'src/app/runtime/pwa',
       filename: 'sw.ts',
       injectRegister: false,
       registerType: 'prompt',
@@ -47,7 +47,7 @@ export default defineConfig({
     // Разрешаем сборку/просмотр с телефона по LAN
     cors: true,
     // Прокси на бэкенд здесь нет намеренно: dev-сервер отдаёт только SPA.
-    // Адрес API задаёт src/config/env.ts (VITE_API_BASE_URL или хост:5169),
+    // Адрес API задаёт src/shared/config/env.ts (VITE_API_BASE_URL или хост:5169),
     // поэтому запросы уходят прямо в Grasp.Api, а CORS настроен на бэкенде.
   },
   preview: {
