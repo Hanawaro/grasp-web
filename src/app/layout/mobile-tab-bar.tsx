@@ -13,7 +13,7 @@ export function MobileTabBar() {
     )
 
     return (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.8rem))] md:hidden">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 land:bottom-1.5 z-40 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.8rem))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] desk:hidden">
             <TabBar
                 items={items}
                 activeIndex={activeIndex}

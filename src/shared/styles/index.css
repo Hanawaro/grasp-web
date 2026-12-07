@@ -1,10 +1,37 @@
 @import './tokens.css';
 
 /*
+ * «Компьютерный» каркас: широкий И достаточно высокий экран.
+ * Телефон в горизонтальной ориентации (Pro/Pro Max — до ~956×440)
+ * остаётся в телефонном формате с нижним tabbar; iPad и десктоп — нет.
+ */
+@custom-variant desk (@media (min-width: 48rem) and (min-height: 500px));
+
+/* Телефон лёжа: остров/чёлка сверху не мешает, но нужен небольшой запас */
+@custom-variant land (@media (orientation: landscape) and (max-height: 499px));
+
+/*
  * Глобальные базовые стили. Используем @layer base, чтобы их можно было
  * переопределять утилитами в разметке. Семантические классы для поверхностей
  * (glass/panel) определены здесь как компонентные алиасы дизайн-системы.
  */
+
+/* Высота fixed-шапки: safe-area + строка 44px; на md ещё 10px */
+:root {
+    --app-header-h: calc(env(safe-area-inset-top) + 2.75rem + 1px);
+}
+
+@media (min-width: 48rem) and (min-height: 500px) {
+    :root {
+        --app-header-h: calc(env(safe-area-inset-top) + 3.375rem + 1px);
+    }
+}
+
+@media (orientation: landscape) and (max-height: 499px) {
+    :root {
+        --app-header-h: calc(env(safe-area-inset-top) + 2.75rem + 1px + 4px);
+    }
+}
 
 @layer base {
     * {

@@ -9,6 +9,7 @@ export interface PageTitleView {
 interface PageTitleProps {
     current: PageTitleView
     leaving?: PageTitleView | null
+    clamp?: boolean
 }
 
 function TitleContent({ item, clamp }: { item: PageTitleView; clamp: boolean }) {
@@ -21,7 +22,7 @@ function TitleContent({ item, clamp }: { item: PageTitleView; clamp: boolean }) 
 }
 
 /** Заголовок навигации с кроссфейдом при смене состояния */
-export function PageTitle({ current, leaving }: PageTitleProps) {
+export function PageTitle({ current, leaving, clamp = true }: PageTitleProps) {
     return (
         <h1
             aria-live="polite"
@@ -47,7 +48,7 @@ export function PageTitle({ current, leaving }: PageTitleProps) {
                     leaving ? 'animate-title-in-delayed' : 'animate-title-in',
                 )}
             >
-                <TitleContent item={current} clamp />
+                <TitleContent item={current} clamp={clamp} />
             </span>
         </h1>
     )

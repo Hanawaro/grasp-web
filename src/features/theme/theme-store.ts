@@ -55,7 +55,18 @@ export const useThemeStore = create<ThemeState>((set, get) => {
             } catch {
                 /* ignore */
             }
-            set({ preference: next, theme: resolveTheme(next) })
+            const nextTheme = resolveTheme(next)
+            const changed = get().theme !== nextTheme
+            set({ preference: next, theme: nextTheme })
+
+            /*
+             * Перезагрузка стартует в том же тике, до отрисовки: тема уже
+             * в localStorage, инлайн-скрипт применит её до первого кадра.
+             * Так нет кадра, где интерфейс успел перерисоваться и «подвис».
+             */
+            if (changed) {
+                window.location.reload()
+            }
         },
         toggle: (next) => {
             const current = get().theme
@@ -68,7 +79,7 @@ export const useThemeStore = create<ThemeState>((set, get) => {
 if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     window.matchMedia(DARK_QUERY).addEventListener?.('change', () => {
         if (useThemeStore.getState().preference === 'system') {
-            useThemeStore.setState({ theme: systemTheme() })
+            useThemeStore.getState().setPreference('system')
         }
     })
 }

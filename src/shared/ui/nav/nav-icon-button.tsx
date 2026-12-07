@@ -9,12 +9,14 @@ interface NavIconButtonProps {
     href?: string
     onClick?: (event: MouseEvent<HTMLElement>) => void
     leaving?: boolean
+    /** false — анимацию даёт внешняя обёртка (например, стеклянная кнопка) */
+    animate?: boolean
     size?: 'sm' | 'md'
     className?: string
 }
 
 const SIZE = {
-    md: 'h-[38px] w-[38px] bg-fill text-foreground/85 hover:bg-fill-secondary active:scale-95 md:w-auto md:gap-1 md:pl-2 md:pr-3',
+    md: 'h-[38px] w-[38px] bg-fill text-foreground/85 hover:bg-fill-secondary desk:w-auto desk:gap-1 desk:pl-2 desk:pr-3',
     sm: 'h-7 w-7 bg-fill-tertiary text-label-secondary hover:bg-fill',
 } as const
 
@@ -25,13 +27,15 @@ export function NavIconButton({
     href,
     onClick,
     leaving = false,
+    animate = true,
     size = 'md',
     className,
 }: NavIconButtonProps) {
     const classes = cn(
-        'inline-flex items-center justify-center rounded-full transition-[transform,background-color] duration-150 ease-[var(--ease-apple)]',
+        'inline-flex select-none items-center justify-center rounded-full outline-none transition-[transform,background-color] ease-[var(--ease-apple)]',
         SIZE[size],
-        leaving ? 'pointer-events-none animate-back-out' : 'animate-back-in',
+        leaving && 'pointer-events-none',
+        animate && (leaving ? 'animate-back-out' : 'animate-back-in'),
         className,
     )
 
@@ -39,12 +43,14 @@ export function NavIconButton({
         <>
             <Icon
                 className={
-                    size === 'md' ? 'h-[22px] w-[22px] md:h-[21px] md:w-[21px]' : 'h-3.5 w-3.5'
+                    size === 'md'
+                        ? '-translate-x-0.25 h-[22px] w-[22px] desk:h-[21px] desk:w-[21px]'
+                        : 'h-3.5 w-3.5'
                 }
                 aria-hidden
             />
             {size === 'md' && (
-                <span className="hidden text-[15px] font-medium leading-none md:inline">
+                <span className="hidden text-[15px] font-medium leading-none desk:inline">
                     {label}
                 </span>
             )}
@@ -53,14 +59,26 @@ export function NavIconButton({
 
     if (href) {
         return (
-            <Link to={href} onClick={onClick} aria-label={label} className={classes}>
+            <Link
+                to={href}
+                onClick={onClick}
+                onMouseDown={(event) => event.preventDefault()}
+                aria-label={label}
+                className={classes}
+            >
                 {content}
             </Link>
         )
     }
 
     return (
-        <button type="button" onClick={onClick} aria-label={label} className={classes}>
+        <button
+            type="button"
+            onClick={onClick}
+            onMouseDown={(event) => event.preventDefault()}
+            aria-label={label}
+            className={classes}
+        >
             {content}
         </button>
     )

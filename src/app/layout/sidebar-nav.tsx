@@ -16,7 +16,7 @@ export function SidebarNav() {
 
     return (
         <aside
-            className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-[264px] md:shrink-0 md:flex-col md:border-r md:border-separator/60 md:px-3 md:pb-4 md:pt-[calc(env(safe-area-inset-top)+1rem)]"
+            className="hidden desk:sticky desk:top-0 desk:flex desk:h-dvh desk:w-[264px] desk:shrink-0 desk:flex-col desk:border-r desk:border-separator/60 desk:px-3 desk:pb-4 desk:pt-[calc(env(safe-area-inset-top)+1rem)]"
             aria-label="Разделы"
         >
             <NavLink to={HOME_ROUTE} className="mb-5 flex items-center gap-2.5 px-2">

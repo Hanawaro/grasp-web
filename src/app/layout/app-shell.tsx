@@ -14,6 +14,9 @@ import { sectionTitle } from './app-nav'
  * анимируется только бегунок tabbar, поэтому нет мигания и рывков.
  * Прокрутка сбрасывается вверх, иначе переход с прокрученной страницы
  * на короткую выглядел как скачок.
+ *
+ * Шапка fixed, поэтому колонка контента получает отступ её высоты:
+ * контент стартует под шапкой и при прокрутке уходит под неё.
  */
 export function AppShell() {
     const { pathname } = useLocation()
@@ -30,14 +33,14 @@ export function AppShell() {
     const app = isAppSection ? findApp(pathname.split('/')[2]) : undefined
 
     return (
-        <div className="md:flex md:min-h-dvh">
+        <div className="desk:flex desk:min-h-dvh">
             <SidebarNav />
-            <div className="flex min-h-dvh flex-1 flex-col md:min-w-0">
+            <div className="flex min-h-dvh flex-1 flex-col pt-[var(--app-header-h)] desk:min-w-0">
                 <AppTopBar
                     title={app?.label ?? sectionTitle(pathname)}
                     backTo={isAppSection ? ROUTES.apps : undefined}
                 />
-                <main className="flex-1 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-14">
+                <main className="flex-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] desk:pb-14">
                     <Outlet />
                 </main>
                 <MobileTabBar />
