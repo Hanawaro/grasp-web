@@ -123,6 +123,16 @@ shared/ui/tab-bar/tab-bar.tsx
 - Серверные данные — React Query в хуках фичи (`hooks/use-sessions.ts`, `hooks/use-apps-order.ts`).
 - Клиентское глобальное состояние — Zustand в `shared/stores` (`session-store.ts`, `toast-store.ts`) или в сторе фичи, если он нужен только ей (`features/theme/theme-store.ts`).
 - Один стор — файл `<feature>-store.ts` рядом с компонентом. Несколько — `stores/<name>-store.ts`. Сторы не смешиваются с моделями и компонентами в одной папке.
+- Сессия — исключение из «серверные данные в React Query»: пара токенов живёт в
+  `shared/stores/session-store.ts` вместе со статусом `unknown | authenticated | anonymous`.
+- Приватные страницы рендерятся только при `authenticated`; пока статус `unknown`, guard
+  показывает `AppSplash`, а не страницу. Токен в localStorage не означает живую сессию —
+  её могли закрыть на другом устройстве.
+- `restoreSession` (проверка на старте) и `useSessionKeepAlive` (обновление за 10 с до
+  истечения и перепроверка при возврате на вкладку) — `features/auth/session`.
+- Сетевая ошибка при проверке сессию не убивает: работаем на сохранённых токенах (offline PWA).
+  Сессию очищают только `401` с терминальным кодом и `403`.
+
 - Локальное состояние — `useState` в компоненте или хуке.
 - `model`/`models` — только типы, схемы валидации, чистые функции и справочники. Запросы — `api`, эффекты — `hooks`, состояние — стор.
 

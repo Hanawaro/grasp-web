@@ -6,7 +6,12 @@ import { create } from 'zustand'
  * в localStorage — сессия переживает перезагрузку и вкладки синхронизируются.
  * Профиль тоже кэшируем: шапка показывает email сразу после загрузки,
  * а свежие данные подтягивает restoreSession в фоне.
+ *
  * Доступ к API — только через lib/http.ts, он берёт access-токен отсюда.
+ *
+ * status нужен роутеру: наличие токена в localStorage ещё не значит, что сессия
+ * жива — сервер мог её закрыть. Пока статус 'unknown', приватные страницы не
+ * рендерятся, иначе пользователь видит приложение и вылетает через секунду.
  */
 
 const STORAGE_KEY = 'grasp-auth'
@@ -28,6 +33,8 @@ export interface AuthUser {
     roles: string[]
 }
 
+export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous'
+
 interface PersistedSession {
     tokens: AuthTokens
     user?: AuthUser
@@ -36,9 +43,12 @@ interface PersistedSession {
 interface AuthState {
     tokens: AuthTokens | null
     user: AuthUser | null
+    /** 'unknown' — токены есть, но сервер их ещё не подтвердил */
+    status: SessionStatus
     /** Устанавливает токены (после входа или refresh); профиль сохраняется */
     setSession: (tokens: AuthTokens) => void
     setUser: (user: AuthUser | null) => void
+    setStatus: (status: SessionStatus) => void
     /** Полный выход: чистит и память, и localStorage */
     clear: () => void
 }
@@ -75,18 +85,20 @@ const storedSession = readStored()
 export const useAuthStore = create<AuthState>((set, get) => ({
     tokens: storedSession?.tokens ?? null,
     user: storedSession?.user ?? null,
+    status: storedSession?.tokens ? 'unknown' : 'anonymous',
     setSession: (tokens) => {
         writeStored({ tokens, user: get().user ?? undefined })
-        set({ tokens })
+        set({ tokens, status: 'authenticated' })
     },
     setUser: (user) => {
         const tokens = get().tokens
         if (tokens) writeStored({ tokens, user: user ?? undefined })
         set({ user })
     },
+    setStatus: (status) => set({ status }),
     clear: () => {
         writeStored(null)
-        set({ tokens: null, user: null })
+        set({ tokens: null, user: null, status: 'anonymous' })
     },
 }))
 
@@ -94,7 +106,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
  * Подхватывает сессию, которую обновила другая вкладка.
  * Без этого вкладка остаётся со старым refresh-токеном и при следующем
  * обновлении присылает уже отозванный — сервер считает это компрометацией
- * и разлогинивает пользователя во всех сессиях.
+ * и разлогинивает пользователя.
  */
 export function syncSessionFromStorage(): void {
     if (typeof window === 'undefined') return
@@ -103,7 +115,7 @@ export function syncSessionFromStorage(): void {
     const current = useAuthStore.getState()
 
     if (!stored) {
-        if (current.tokens) useAuthStore.setState({ tokens: null, user: null })
+        if (current.tokens) useAuthStore.setState({ tokens: null, user: null, status: 'anonymous' })
         return
     }
 
@@ -111,7 +123,12 @@ export function syncSessionFromStorage(): void {
         stored.tokens.accessToken !== current.tokens?.accessToken ||
         stored.tokens.refreshToken !== current.tokens?.refreshToken
     ) {
-        useAuthStore.setState({ tokens: stored.tokens, user: stored.user ?? current.user })
+        /* Токены записала вкладка, которая их уже проверила */
+        useAuthStore.setState({
+            tokens: stored.tokens,
+            user: stored.user ?? current.user,
+            status: 'authenticated',
+        })
     }
 }
 
@@ -121,7 +138,7 @@ if (typeof window !== 'undefined') {
     })
 }
 
-/** Есть активная сессия (токены). Профиль может догружаться. */
-export function useIsAuthenticated(): boolean {
-    return useAuthStore((s) => s.tokens !== null)
+/** Статус сессии для роутеров: 'unknown' — показать заглушку, а не приватные страницы. */
+export function useSessionStatus(): SessionStatus {
+    return useAuthStore((s) => s.status)
 }
